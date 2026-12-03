@@ -15,7 +15,7 @@
   /* Match the admin area to the site's navy, cream, and gold palette. */
   .auth-page > .container{ max-width:none; padding-inline:clamp(12px,1.5vw,24px); }
   .admin-greeting{
-    display:flex; grid-column:1/-1; align-items:center; padding-bottom:18px;
+    display:flex; align-items:center; margin-bottom:22px; padding-bottom:18px;
     border-bottom:1px solid rgba(250,247,241,.18);
   }
   .admin-greeting .admin-title{ margin:0; color:var(--cream); font-size:clamp(1.5rem,2.2vw,1.8rem); }
@@ -203,10 +203,6 @@
   <div class="container">
     {{-- Sidebar tabs switch between the home dashboard and admin work areas. --}}
     <div class="admin-workspace">
-      <header class="admin-greeting">
-        <h1 class="admin-title">Hello Director!</h1>
-      </header>
-
       <aside class="admin-sidebar">
         <p class="admin-sidebar__label">WORKSPACE</p>
         <div class="admin-tabs" role="tablist" aria-label="Admin sections" aria-orientation="vertical">
@@ -222,6 +218,10 @@
       <div class="admin-content">
         {{-- Demo overview charts and top itineraries. --}}
         <section class="admin-panel admin-panel--active" id="admin-panel-home" role="tabpanel" aria-labelledby="admin-tab-home" data-admin-panel="home">
+          <header class="admin-greeting">
+            <h1 class="admin-title">Hello Director!</h1>
+          </header>
+
           <div class="admin-home-heading">
             <div>
               <h2 class="admin-panel__heading">Home</h2>
