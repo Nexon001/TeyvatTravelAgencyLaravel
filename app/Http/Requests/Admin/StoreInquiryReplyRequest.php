@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\Rules;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreInquiryReplyRequest extends FormRequest
@@ -20,8 +21,9 @@ class StoreInquiryReplyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'subject' => ['required', 'string', 'max:150'],
-            'body' => ['required', 'string', 'max:5000'],
+            // A subject is one line: refusing line breaks also closes the door on email header injection.
+            'subject' => ['required', 'string', 'min:3', 'max:150', 'regex:'.Rules::SINGLE_LINE],
+            'body' => ['required', 'string', 'min:2', 'max:5000', 'regex:'.Rules::MULTI_LINE],
         ];
     }
 
@@ -33,6 +35,8 @@ class StoreInquiryReplyRequest extends FormRequest
         return [
             'subject.required' => 'Add a subject for the email.',
             'body.required' => 'Write a reply before sending.',
+            'subject.regex' => 'The subject must be a single line of text.',
+            'body.regex' => 'The reply contains characters we cannot send. Please remove them.',
         ];
     }
 }

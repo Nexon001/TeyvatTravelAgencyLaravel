@@ -33,7 +33,7 @@
   <noscript>
     <div class="contact-alert contact-alert--err">
       Booking needs JavaScript. Please turn it on, or email us at
-      <a href="mailto:{{ config('app.desk_email') }}">{{ config('app.desk_email') }}</a>.
+      <a href="mailto:{{ config('agency.desk_email') }}">{{ config('agency.desk_email') }}</a>.
     </div>
   </noscript>
 
@@ -163,7 +163,7 @@
             <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
           </div>
           <div class="bk-grid" id="bk-grid" role="group" aria-labelledby="bk-month-title" aria-busy="true">
-            <p class="bk-grid-fallback">Loading availability&hellip; If nothing appears, refresh the page or email <a href="mailto:{{ config('app.desk_email') }}">{{ config('app.desk_email') }}</a>.</p>
+            <p class="bk-grid-fallback">Loading availability&hellip; If nothing appears, refresh the page or email <a href="mailto:{{ config('agency.desk_email') }}">{{ config('agency.desk_email') }}</a>.</p>
           </div>
           <p class="bk-load-error" id="bk-load-error" role="alert" hidden>
             We couldn't load availability. <button type="button" class="bk-link" id="bk-retry">Try again</button>
@@ -214,7 +214,7 @@
               </div>
               <div class="contact-field">
                 <label for="bk-phone">Phone</label>
-                <input id="bk-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" pattern="[0-9+\(\)\s.\-]{7,30}" title="Digits, spaces, + or - (7 to 30 characters)" required>
+                <input id="bk-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" pattern="[0-9+\(\)\s.\-]{7,30}" title="Digits, spaces, + or -. {{ config('agency.phone_digits.min') }} to {{ config('agency.phone_digits.max') }} digits." required>
                 <span class="contact-error" id="bk-err-phone" data-error-for="phone"></span>
               </div>
             </div>

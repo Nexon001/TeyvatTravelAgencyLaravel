@@ -1,5 +1,5 @@
 @php
-    $nationRoutes = ['mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya'];
+    $nationRoutes = app(\App\Services\NationCatalog::class)->slugs();
     $navActive = fn (string ...$names) => request()->routeIs(...$names) ? 'aria-current="page"' : '';
     // /js/<name>.js with ?v=<last-modified> so edited files are never served from a stale browser cache
     $jsUrl = fn (string $name) => asset('js/'.$name.'.js')
@@ -96,7 +96,7 @@
         <li><a href="{{ route('home') }}#faq">FAQs</a></li>
         <li><a href="{{ route('home') }}#contact">Contact us</a></li>
         <li><a href="{{ route('privacy') }}">Privacy Notice</a></li>
-        <li><a href="mailto:{{ config('app.desk_email') }}">{{ config('app.desk_email') }}</a></li>
+        <li><a href="mailto:{{ config('agency.desk_email') }}">{{ config('agency.desk_email') }}</a></li>
       </ul>
     </div>
   </div>
@@ -123,20 +123,21 @@
 
     <section class="auth-view" id="login-view">
       <form class="login-form" id="login-form" method="POST" action="{{ route('login.store') }}">
+        @csrf
         <label class="login-field" for="login-email">Email</label>
         <div class="login-input-wrap">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
-          <input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" data-auth-focus required>
+          <input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="255" data-auth-focus required>
         </div>
 
         <label class="login-field" for="login-password">Password</label>
         <div class="login-input-wrap">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
-          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Type your password" required>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Type your password" maxlength="255" required>
         </div>
 
         <div class="login-form__options">
-          <button class="login-link" type="button" data-action="forgot-password">Forgot password?</button>
+          <a class="login-link" href="{{ route('password.request') }}">Forgot password?</a>
         </div>
 
         <button class="login-submit" type="submit">Login</button>
@@ -148,28 +149,29 @@
 
     <section class="auth-view" id="signup-view" hidden>
       <form class="login-form" id="signup-form" method="POST" action="{{ route('register.store') }}">
+        @csrf
         <label class="login-field" for="signup-name">Full name</label>
         <div class="login-input-wrap">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 2.8-6 7-6s7 2 7 6"/></svg>
-          <input id="signup-name" name="name" type="text" autocomplete="name" placeholder="Your full name" data-auth-focus required>
+          <input id="signup-name" name="name" type="text" autocomplete="name" placeholder="Your full name" maxlength="100" data-auth-focus required>
         </div>
 
         <label class="login-field" for="signup-email">Email</label>
         <div class="login-input-wrap">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
-          <input id="signup-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <input id="signup-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="100" required>
         </div>
 
         <label class="login-field" for="signup-password">Password</label>
         <div class="login-input-wrap">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
-          <input id="signup-password" name="password" type="password" autocomplete="new-password" placeholder="Create a password" minlength="8" required>
+          <input id="signup-password" name="password" type="password" autocomplete="new-password" placeholder="Create a password (10+ characters)" minlength="10" maxlength="255" required>
         </div>
 
         <label class="login-field" for="signup-password-confirmation">Confirm password</label>
         <div class="login-input-wrap">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
-          <input id="signup-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Confirm your password" minlength="8" required>
+          <input id="signup-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Confirm your password" minlength="10" maxlength="255" required>
         </div>
 
         {{-- Honeypot: hidden from people; a bot that fills it in is rejected. --}}

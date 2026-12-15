@@ -21,12 +21,19 @@ return [
     'max_package_days' => 6,
 
     // Longest custom stay a traveller can request. Anything over
-    // max_package_days is saved as "pending" until our team confirms it.
+    // max_package_days is reviewed by our team after the traveller confirms their email.
     'max_custom_days' => (int) env('BOOKING_MAX_CUSTOM_DAYS', 14),
 
     // Upcoming (not yet finished) bookings one email address may hold at a time.
     // Keeps a single person from filling the calendar with pending or fake bookings.
     'max_upcoming_per_email' => (int) env('BOOKING_MAX_PER_EMAIL', 3),
+
+    // A new booking holds its dates this long while the traveller opens the link emailed to them.
+    // After that it is released. Shorter means fake bookings free the calendar sooner.
+    'confirm_within_hours' => (int) env('BOOKING_CONFIRM_HOURS', 3),
+
+    // New bookings one connection (IP address) may make per day. Real travellers rarely need more than one.
+    'max_per_ip_per_day' => (int) env('BOOKING_MAX_PER_IP_PER_DAY', 5),
 
     // Earliest check-in is today + lead_days; latest is horizon_months ahead.
     'lead_days' => 1,

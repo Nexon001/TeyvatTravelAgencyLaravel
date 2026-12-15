@@ -4,9 +4,9 @@
 --
 Teyvat Travel Services
 The Director's desk
-{!! config('app.desk_email') !!}
+{!! config('agency.desk_email') !!}
 
 ------------------------------------------------------------
-On {!! $inquiry->created_at->timezone('Asia/Manila')->format('F j, Y') !!}, {!! $inquiry->name !!} wrote:
+On {!! $inquiry->created_at->timezone(config('agency.timezone'))->format('F j, Y') !!}, {!! $inquiry->name !!} wrote:
 
 {!! $quoted !!}

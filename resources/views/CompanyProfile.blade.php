@@ -1,10 +1,5 @@
 @extends('layouts.app')
 
-@php
-    $nations = include resource_path('data/nations.php');
-    $faqs    = include resource_path('data/faqs.php');
-@endphp
-
 @section('title', 'Your Journey Across Teyvat')
 @section('description', 'Teyvat Travel Services crafts handcrafted itineraries across all seven nations of Teyvat — Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan and Snezhnaya.')
 @section('body-class', 'chapter-profile')
@@ -254,12 +249,12 @@
             <div class="contact-row">
                 <div class="contact-field">
                     <label for="contact-name">Name <span aria-hidden="true">*</span></label>
-                    <input type="text" id="contact-name" name="name" value="{{ old('name') }}" autocomplete="name" required>
+                    <input type="text" id="contact-name" name="name" value="{{ old('name') }}" autocomplete="name" maxlength="100" required>
                     @error('name') <small class="contact-error">{{ $message }}</small> @enderror
                 </div>
                 <div class="contact-field">
                     <label for="contact-email">Email <span aria-hidden="true">*</span></label>
-                    <input type="email" id="contact-email" name="email" value="{{ old('email') }}" autocomplete="email" required>
+                    <input type="email" id="contact-email" name="email" value="{{ old('email') }}" autocomplete="email" maxlength="100" required>
                     @error('email') <small class="contact-error">{{ $message }}</small> @enderror
                 </div>
             </div>
@@ -278,7 +273,7 @@
 
             <div class="contact-field">
                 <label for="contact-message">Message <span aria-hidden="true">*</span></label>
-                <textarea id="contact-message" name="message" rows="5" required>{{ old('message') }}</textarea>
+                <textarea id="contact-message" name="message" rows="5" minlength="10" maxlength="2000" required>{{ old('message') }}</textarea>
                 @error('message') <small class="contact-error">{{ $message }}</small> @enderror
             </div>
 

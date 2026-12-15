@@ -611,9 +611,19 @@
 
   function showDone(b) {
     var first = String(b.name || '').split(' ')[0];
-    $('done-lead').textContent = (first ? 'Thanks, ' + first + '. ' : '') + (b.status === 'pending'
-      ? 'Our team will confirm your stay and reach out using the details you gave.'
-      : 'Your stay is confirmed. Keep this reference handy.');
+    var title = $('bk-done-title');
+    if (b.status === 'unverified') {
+      // The booking only counts once the traveller opens the link we emailed, so say that first.
+      if (title) title.textContent = 'Check your email';
+      $('done-lead').textContent = (first ? 'Thanks, ' + first + '. ' : '') + 'We sent a confirmation link to ' + b.email
+        + '. Open it within ' + b.confirm_within_hours + ' hours to confirm your booking; until then we hold your dates. '
+        + 'Check your spam folder if it does not arrive.';
+    } else {
+      if (title) title.textContent = 'Booking received';
+      $('done-lead').textContent = (first ? 'Thanks, ' + first + '. ' : '') + (b.status === 'pending'
+        ? 'Our team will confirm your stay and reach out using the details you gave.'
+        : 'Your stay is confirmed. Keep this reference handy.');
+    }
     $('done-ref').textContent = b.reference;
     $('done-dest').textContent = b.nation + '\n' + b.itinerary_title;
     $('done-length').textContent = lengthLabel(b.days);
@@ -667,7 +677,7 @@
       if (res.ok) showDone(res.body);
       else if (res.status === 422 && res.body.errors) showErrors(res.body.errors);
       else if (res.status === 419) formError('Your session expired and we couldn\u2019t renew it. Reload the page and choose your dates again.');
-      else if (res.status === 429) formError('Too many attempts. Please wait a minute and try again.');
+      else if (res.status === 429) formError(res.body.limit === 'daily' && res.body.message ? res.body.message : 'Too many attempts. Please wait a minute and try again.');
       else if (res.status === 503 && res.body.message) formError(res.body.message);
       else formError('Something went wrong on our side. Please try again.');
     }).catch(function () {
