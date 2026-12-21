@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreInquiryReplyRequest;
+use App\Http\Requests\Admin\UpdateInquiryStatusRequest;
 use App\Mail\InquiryReplyMail;
 use App\Models\Inquiry;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\Rule;
 use Throwable;
 
 class InquiryController extends Controller
@@ -20,50 +20,71 @@ class InquiryController extends Controller
     {
         $data = $request->validated();
 
-        // Send first: if the mail server refuses, nothing is saved and the inquiry keeps its status.
-        try {
-            Mail::to($inquiry->email)->send(new InquiryReplyMail($inquiry, $data['subject'], $data['body']));
-        } catch (Throwable $e) {
-            report($e);
+        // One reply per message at a time, so a double click (or two admins) cannot email the customer twice.
+        $lock = Cache::lock('inquiry-reply:'.$inquiry->id, 30);
 
-            return back(fallback: route('admin.dashboard'))
-                ->withInput()
-                ->with('inquiry_error', 'The email could not be sent, so nothing was saved. Check the mail settings and try again.');
+        if (! $lock->get()) {
+            return $this->failure('A reply to this message is already being sent. Wait a moment and check the history before sending again.');
         }
 
-        DB::transaction(function () use ($inquiry, $data, $request) {
-            $inquiry->replies()->create([
-                'user_id' => $request->user()->id,
-                'subject' => $data['subject'],
-                'body' => $data['body'],
-                'sent_at' => now(),
-            ]);
+        try {
+            // Send first: if the mail server refuses, nothing is saved and the inquiry keeps its status.
+            try {
+                Mail::to($inquiry->email)->send(new InquiryReplyMail($inquiry, $data['subject'], $data['body']));
+            } catch (Throwable $e) {
+                report($e);
 
-            $inquiry->update([
-                'status' => 'resolved',
-                // replied_at keeps the time of the first answer, so it measures how fast the desk responds.
-                'replied_at' => $inquiry->replied_at ?? now(),
-                'handled_by' => $request->user()->id,
-            ]);
-        });
+                return $this->failure('The email could not be sent, so nothing was saved. Check the mail settings and try again.');
+            }
+
+            try {
+                DB::transaction(function () use ($inquiry, $data, $request) {
+                    $inquiry->replies()->create([
+                        'user_id' => $request->user()->id,
+                        'subject' => $data['subject'],
+                        'body' => $data['body'],
+                        'sent_at' => now(),
+                    ]);
+
+                    $inquiry->update([
+                        'status' => Inquiry::STATUS_RESOLVED,
+                        // replied_at keeps the time of the first answer, so it measures how fast the desk responds.
+                        'replied_at' => $inquiry->replied_at ?? now(),
+                        'handled_by' => $request->user()->id,
+                    ]);
+                });
+            } catch (Throwable $e) {
+                report($e);
+
+                // The customer already has the email. Say so, and do not refill the form: sending again would duplicate it.
+                return $this->failure('The email WAS sent to '.$inquiry->email.', but it could not be saved to the history. Do not send it again; ask the developer to check the error log.', keepInput: false);
+            }
+        } finally {
+            $lock->release();
+        }
 
         return back(fallback: route('admin.dashboard'))
             ->with('inquiry_status', 'Reply sent to '.$inquiry->email.'.');
     }
 
     /** Change the status by hand, for example to "in progress" while the desk is still working on it. */
-    public function updateStatus(Request $request, Inquiry $inquiry): RedirectResponse
+    public function updateStatus(UpdateInquiryStatusRequest $request, Inquiry $inquiry): RedirectResponse
     {
-        $data = $request->validate([
-            'status' => ['required', Rule::in(Inquiry::STATUSES)],
-        ]);
+        $status = $request->validated('status');
 
         $inquiry->update([
-            'status' => $data['status'],
+            'status' => $status,
             'handled_by' => $inquiry->handled_by ?? $request->user()->id,
         ]);
 
         return back(fallback: route('admin.dashboard'))
-            ->with('inquiry_status', 'Marked '.$inquiry->name.'\'s message as '.$data['status'].'.');
+            ->with('inquiry_status', 'Marked '.$inquiry->name.'\'s message as '.$status.'.');
+    }
+
+    private function failure(string $message, bool $keepInput = true): RedirectResponse
+    {
+        $redirect = back(fallback: route('admin.dashboard'));
+
+        return ($keepInput ? $redirect->withInput() : $redirect)->with('inquiry_error', $message);
     }
 }

@@ -1,10 +1,5 @@
 @extends('layouts.app')
 
-@php
-    $nations = include resource_path('data/nations.php');
-    $faqs    = include resource_path('data/faqs.php');
-@endphp
-
 @section('title', 'Your Journey Across Teyvat')
 @section('description', 'Teyvat Travel Services crafts handcrafted itineraries across all seven nations of Teyvat — Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan and Snezhnaya.')
 @section('body-class', 'chapter-profile')
@@ -13,7 +8,7 @@
 
 {{-- HERO --}}
 @php
-    // Hero stats are computed from resources/data/nations.php, so they update themselves when data changes.
+    // Hero stats are computed from the itineraries in the database, so they update themselves when the Director edits them.
     $allTrips = collect($nations)->flatMap(fn ($n) => $n['itineraries']);
     $minDays  = $allTrips->min('days');
     $maxDays  = $allTrips->max('days');
@@ -32,7 +27,7 @@
         <ul class="hero-stats" data-count-up>
             <li><strong>{{ count($nations) }}</strong><span>Nations to explore</span></li>
             <li><strong>{{ $allTrips->count() }}</strong><span>Curated itineraries</span></li>
-            <li><strong>{{ $minDays === $maxDays ? $minDays : $minDays.'–'.$maxDays }}</strong><span>Days per journey</span></li>
+            <li><strong>{{ $allTrips->isEmpty() ? '—' : ($minDays === $maxDays ? $minDays : $minDays.'–'.$maxDays) }}</strong><span>Days per journey</span></li>
         </ul>
     </div>
 </section>
@@ -80,6 +75,8 @@
         </div>
         <div class="trip-scroller">
             @foreach ($nations as $slug => $n)
+                {{-- A nation whose itineraries are all switched off has nothing to feature. --}}
+                @continue(empty($n['itineraries']))
                 @php $featured = array_merge($n['itineraries'][0], ['image' => 'images/nations/'.$slug.'-hero.jpg']); @endphp
                 @include('partials.trip-card', ['it' => $featured, 'n' => $n, 'slug' => $slug, 'order' => $loop->index, 'uid' => $slug.'-featured', 'variant' => 'home'])
             @endforeach
@@ -180,7 +177,7 @@
         <div>
             <span class="eyebrow">Meet the Director</span>
             <h2>The person behind every itinerary</h2>
-            <p>The Director founded Teyvat Travel Services after years of independent travel across all seven nations, and remains personally involved in every itinerary the agency sells. Reachable directly through the booking desk, the Director reviews each traveller's route before it's confirmed — a habit the agency has never automated away, even as the booking system itself has moved online.</p>
+        <p>The Director founded Teyvat Travel Services after years of independent travel across all seven nations and remains personally involved in the agency's itineraries. The Director reviews custom routes and bookings on nearly full departures through the booking desk.</p>
             <blockquote class="pull-quote">“A good itinerary isn't a list of places. It's a route someone already trusts, handed to someone who doesn't know it yet.”</blockquote>
             <ul class="detail-list quick-facts">
                 <li><svg class="icon"><use href="#i-pin"/></svg><span><strong>Based in:</strong> Mondstadt, with partner desks across all seven nations.</span></li>
@@ -254,12 +251,12 @@
             <div class="contact-row">
                 <div class="contact-field">
                     <label for="contact-name">Name <span aria-hidden="true">*</span></label>
-                    <input type="text" id="contact-name" name="name" value="{{ old('name') }}" autocomplete="name" required>
+                    <input type="text" id="contact-name" name="name" value="{{ old('name') }}" autocomplete="name" maxlength="100" required>
                     @error('name') <small class="contact-error">{{ $message }}</small> @enderror
                 </div>
                 <div class="contact-field">
                     <label for="contact-email">Email <span aria-hidden="true">*</span></label>
-                    <input type="email" id="contact-email" name="email" value="{{ old('email') }}" autocomplete="email" required>
+                    <input type="email" id="contact-email" name="email" value="{{ old('email') }}" autocomplete="email" maxlength="100" required>
                     @error('email') <small class="contact-error">{{ $message }}</small> @enderror
                 </div>
             </div>
@@ -278,7 +275,7 @@
 
             <div class="contact-field">
                 <label for="contact-message">Message <span aria-hidden="true">*</span></label>
-                <textarea id="contact-message" name="message" rows="5" required>{{ old('message') }}</textarea>
+                <textarea id="contact-message" name="message" rows="5" minlength="10" maxlength="2000" required>{{ old('message') }}</textarea>
                 @error('message') <small class="contact-error">{{ $message }}</small> @enderror
             </div>
 

@@ -17,7 +17,7 @@ class NationSeeder extends Seeder
         $nations = include resource_path('data/nations.php');
 
         foreach ($nations as $slug => $nation) {
-            Nation::updateOrCreate(
+            $record = Nation::updateOrCreate(
                 ['slug' => $slug],
                 [
                     'nation_name' => $nation['name'],
@@ -25,6 +25,12 @@ class NationSeeder extends Seeder
                     'hero_image' => 'images/nations/'.$slug.'-hero.jpg',
                 ],
             );
+            foreach ($nation['gallery'] ?? [] as $index => $caption) {
+                $record->gallery()->updateOrCreate(
+                    ['sort_order' => $index + 1],
+                    ['image' => 'images/nations/gallery/'.$slug.'-'.($index + 1).'.jpg', 'caption' => $caption],
+                );
+            }
         }
     }
 }

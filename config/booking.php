@@ -4,32 +4,45 @@
 |--------------------------------------------------------------------------
 | Booking settings
 |--------------------------------------------------------------------------
-| Every booking uses one slot on each day of its stay. A day with no slots
-| left is "full" (red); a day with 1-2 slots left is "limited" (orange).
+| Packages are booked on a departure: a scheduled run of an itinerary with a number of seats.
+| A booking takes one seat per traveller. Custom routes are requests for the Director to plan; they take no seats.
 */
 
 return [
 
-    // Bookings that can overlap on a single day before it is fully booked.
-    'daily_capacity' => (int) env('BOOKING_DAILY_CAPACITY', 5),
+    // Payment is due this many days before check-in (shown on invoices and the customer dashboard).
+    'payment_due_days_before' => 14,
+    // School presentations can enable the simulated checkout locally.
+    'demo_payments' => env('DEMO_PAYMENTS_ENABLED', false),
 
-    // A day with this many slots left (or fewer) is shown as "limited".
-    'limited_threshold' => 2,
+    // Defaults offered for a new departure (the Director can change them per itinerary and per departure).
+    'default_seats' => (int) env('BOOKING_DEFAULT_SEATS', 10),
+    'default_min_travelers' => (int) env('BOOKING_DEFAULT_MIN_TRAVELERS', 2),
+    'default_cutoff_days' => (int) env('BOOKING_DEFAULT_CUTOFF_DAYS', 7),
 
-    // Shortest stay we offer, and the longest ready-made package (in days).
+    // Most travellers one booking may hold (also limited by the seats left).
+    'max_travelers_per_booking' => (int) env('BOOKING_MAX_TRAVELERS', 10),
+
+    // At or below this many remaining seats, the Director reviews new bookings.
+    'low_seats_threshold' => (int) env('BOOKING_LOW_SEATS_THRESHOLD', 3),
+
+    // Custom routes (planned by the desk): how long a stay can be, and how far ahead its start date can be.
     'min_days' => 2,
-    'max_package_days' => 6,
-
-    // Longest custom stay a traveller can request. Anything over
-    // max_package_days is saved as "pending" until our team confirms it.
     'max_custom_days' => (int) env('BOOKING_MAX_CUSTOM_DAYS', 14),
-
-    // Upcoming (not yet finished) bookings one email address may hold at a time.
-    // Keeps a single person from filling the calendar with pending or fake bookings.
-    'max_upcoming_per_email' => (int) env('BOOKING_MAX_PER_EMAIL', 3),
-
-    // Earliest check-in is today + lead_days; latest is horizon_months ahead.
     'lead_days' => 1,
     'horizon_months' => 12,
+
+    // Most upcoming bookings one email address may hold at once.
+    'max_upcoming_per_email' => (int) env('BOOKING_MAX_PER_EMAIL', 3),
+
+    // A new booking holds its seats this long while the traveller opens the link emailed to them.
+    // After that they are released. Shorter means fake bookings free the seats sooner.
+    'confirm_within_hours' => (int) env('BOOKING_CONFIRM_HOURS', 3),
+
+    // New bookings one connection (IP address) may make per day. Real travellers rarely need more than one.
+    'max_per_ip_per_day' => (int) env('BOOKING_MAX_PER_IP_PER_DAY', 5),
+
+    // A customer may ask to cancel until this many days before check-in (1 = until the day before).
+    'cancellation_request_days_before' => (int) env('BOOKING_CANCEL_REQUEST_DAYS', 1),
 
 ];

@@ -1,0 +1,81 @@
+/* Standalone account and booking pages: confirm a booking, forgot password, reset password. */
+.account-page{ padding-block:72px; }
+.account-card{
+  max-width:520px; margin-inline:auto; padding:34px 32px 30px;
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow-md); border-top:3px solid var(--gold);
+}
+.account-card h1{ margin:6px 0 10px; font-family:var(--font-display); font-size:1.7rem; line-height:1.2; color:var(--ink); }
+.account-card p{ color:var(--ink-soft); line-height:1.6; margin:0 0 16px; }
+.account-card .eyebrow{ margin-bottom:0; }
+.account-card__summary{
+  display:grid; grid-template-columns:auto 1fr; gap:8px 18px; margin:0 0 20px; padding:16px 18px;
+  background:var(--cream); border-radius:var(--radius-sm);
+}
+.account-card__summary dt{ color:var(--ink-soft); font-size:.85rem; }
+.account-card__summary dd{ margin:0; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+.account-card__actions{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:6px; }
+.account-card__note{ font-size:.85rem; }
+.account-card--notice{ border-top-color:#c62828; }
+
+/* Forms (forgot and reset password) */
+.account-form{ display:grid; gap:16px; margin-top:8px; }
+.account-form label{ display:grid; gap:6px; font-size:.88rem; font-weight:600; color:var(--ink-soft); }
+.account-form input{
+  font:inherit; padding:12px 14px; border:1px solid rgba(28,33,48,.18); border-radius:var(--radius-sm);
+  background:var(--bg); color:var(--ink);
+}
+.account-form input:focus{ outline:2px solid var(--gold); outline-offset:1px; }
+.account-form input[aria-invalid="true"]{ border-color:#c62828; }
+.account-form .field-error{ color:#c62828; font-size:.82rem; font-weight:500; }
+.account-hint{ font-size:.82rem; color:var(--ink-soft); font-weight:400; }
+.account-status{
+  margin:0 0 18px; padding:12px 14px; border-radius:var(--radius-sm); font-size:.9rem;
+  background:#e7f4ea; color:#1e5b2d;
+}
+.account-hp{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+
+/* ---- My bookings ---- */
+.account-card--wide{ max-width:860px; }
+.mb-list{ display:grid; gap:18px; margin-top:18px; }
+.mb-card{ border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--bg); padding:18px 20px; }
+.mb-card__head{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.mb-ref{ font-weight:800; letter-spacing:.04em; color:var(--navy); }
+.mb-badge{ padding:3px 11px; border-radius:999px; font-size:.74rem; font-weight:700; background:#eef0f3; color:var(--ink-soft); }
+.mb-badge--pending{ background:#fdecd2; color:#9a5b00; }
+.mb-badge--confirmed{ background:#e3f4e8; color:#176c31; }
+.mb-badge--cancellation_requested{ background:#e6eefb; color:#1f4a8a; }
+.mb-badge--cancelled{ background:#fbe3e0; color:#9c241b; }
+.mb-card .account-card__summary{ margin:0; background:var(--surface); }
+.mb-note{ margin:12px 0 0; font-size:.88rem; color:var(--ink-soft); }
+.mb-cancel{ margin-top:14px; }
+.mb-cancel summary{ cursor:pointer; font-weight:600; font-size:.88rem; color:var(--gold-deep); }
+.mb-cancel form{ display:grid; gap:10px; margin-top:10px; }
+.mb-cancel textarea{ font:inherit; padding:10px 12px; border:1px solid rgba(28,33,48,.18); border-radius:var(--radius-sm); background:var(--surface); min-height:84px; resize:vertical; }
+.account-error{ margin:0 0 18px; padding:12px 14px; border-radius:var(--radius-sm); font-size:.9rem; background:#fbe3e0; color:#9c241b; }
+
+/* ---- Customer portal ---- */
+.account-card h2{ margin:28px 0 10px; font-family:var(--font-display); font-size:1.2rem; color:var(--ink); }
+.portal-tabs{ display:flex; flex-wrap:wrap; gap:4px 20px; margin-bottom:18px; border-bottom:1px solid var(--line); }
+.portal-tabs a{ padding:6px 0 10px; font-weight:600; font-size:.9rem; color:var(--ink-soft); border-bottom:2px solid transparent; }
+.portal-tabs a[aria-current="page"]{ color:var(--ink); border-bottom-color:var(--gold); }
+.portal-next{ padding:20px; border-radius:var(--radius-sm); background:var(--navy); color:#fff; }
+.portal-next p, .portal-next a{ color:#fff; margin:0 0 6px; }
+.portal-next a{ text-decoration:underline; }
+.portal-next .portal-count{ font-family:var(--font-display); font-size:2rem; color:var(--gold); }
+.portal-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0 0; }
+.portal-stats div{ padding:14px 16px; background:var(--cream); border-radius:var(--radius-sm); }
+.portal-stats dt{ font-size:.82rem; color:var(--ink-soft); }
+.portal-stats dd{ margin:0; font-size:1.35rem; font-weight:700; color:var(--ink); }
+.portal-list{ list-style:none; margin:0; padding:0; }
+.portal-list li{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px; padding:10px 0; border-bottom:1px solid var(--line); font-size:.9rem; }
+.portal-list a, .portal-table + a{ text-decoration:underline; }
+.portal-late{ color:#9c241b; font-weight:700; }
+.portal-badge--unpaid{ background:#fdecd2; color:#9a5b00; }
+.portal-badge--paid{ background:#e3f4e8; color:#176c31; }
+.portal-scroll{ overflow-x:auto; }
+.portal-table{ width:100%; border-collapse:collapse; font-size:.9rem; }
+.portal-table th, .portal-table td{ padding:10px 8px; text-align:left; border-bottom:1px solid var(--line); }
+.portal-person{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; border:1px solid var(--line); border-radius:var(--radius-sm); padding:14px; }
+.portal-filters{ grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); align-items:end; }
+.portal-filters select{ font:inherit; padding:12px 14px; border:1px solid rgba(28,33,48,.18); border-radius:var(--radius-sm); background:var(--bg); color:var(--ink); }

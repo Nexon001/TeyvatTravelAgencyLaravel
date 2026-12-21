@@ -8,7 +8,7 @@
     $detailsId = 'details-'.$uid;
     $nationUrl = route($slug).'#itineraries';
 @endphp
-<article class="trip-card" data-price="{{ $it['price'] }}" data-nights="{{ $nights }}" data-order="{{ $order }}">
+<article class="trip-card" data-price="{{ $it['price'] }}" data-nights="{{ $nights }}" data-order="{{ $order }}" data-popularity="{{ $it['popularity'] ?? 0 }}">
     <div class="trip-media">
         @if ($variant === 'home')
             <a href="{{ $nationUrl }}" tabindex="-1" aria-hidden="true">

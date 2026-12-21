@@ -2,6 +2,11 @@
 
 return [
 
+    'paymongo' => [
+        'key' => env('PAYMONGO_SECRET_KEY'),
+        'mode' => env('PAYMONGO_MODE', 'test'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

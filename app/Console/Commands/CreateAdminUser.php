@@ -22,7 +22,7 @@ class CreateAdminUser extends Command
         $existing = User::where('email', $email)->first();
 
         if ($existing !== null) {
-            if ($existing->role === 'admin') {
+            if ($existing->isAdmin()) {
                 $this->components->info($email.' is already an administrator.');
 
                 return self::SUCCESS;
@@ -32,19 +32,19 @@ class CreateAdminUser extends Command
                 return self::FAILURE;
             }
 
-            $existing->forceFill(['role' => 'admin'])->save();
+            $existing->forceFill(['role' => User::ROLE_ADMIN])->save();
             $this->components->info($email.' is now an administrator.');
 
             return self::SUCCESS;
         }
 
         // The password is typed here and never stored in a file, seeder or .env.
-        $password = (string) $this->secret('Password (min 8 characters)');
+        $password = (string) $this->secret('Password (min 12 characters)');
         $confirmation = (string) $this->secret('Confirm password');
 
         $validator = Validator::make(
             ['email' => $email, 'password' => $password],
-            ['email' => ['required', 'email', 'max:100'], 'password' => ['required', Password::min(8)]],
+            ['email' => ['required', 'email:rfc', 'max:100'], 'password' => ['required', 'max:255', Password::min(12)->mixedCase()->numbers()]],
         );
 
         if ($validator->fails()) {
@@ -66,7 +66,7 @@ class CreateAdminUser extends Command
             'email' => $email,
             'password' => Hash::make($password),
         ]);
-        $user->forceFill(['role' => 'admin', 'email_verified_at' => now()])->save();
+        $user->forceFill(['role' => User::ROLE_ADMIN, 'email_verified_at' => now()])->save();
 
         $this->components->info('Administrator '.$email.' created.');
 

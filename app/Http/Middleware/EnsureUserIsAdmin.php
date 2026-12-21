@@ -14,7 +14,7 @@ class EnsureUserIsAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()?->role !== 'admin') {
+        if (! $request->user()?->isAdmin()) {
             abort(403, 'This area is for administrators only.');
         }
 

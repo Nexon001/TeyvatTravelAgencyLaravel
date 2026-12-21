@@ -6,6 +6,7 @@ use App\Models\InquiryReply;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
@@ -66,7 +67,7 @@ it('emails the reply, saves it in the history and marks the inquiry resolved', f
 
     Mail::assertSent(InquiryReplyMail::class, fn (InquiryReplyMail $mail) => $mail->hasTo('ana@example.com')
         && $mail->hasSubject('Re: Your Liyue inquiry')
-        && $mail->hasReplyTo(config('app.desk_email')));
+        && $mail->hasReplyTo(config('agency.desk_email')));
 
     $reply = InquiryReply::first();
     $inquiry->refresh();
@@ -338,4 +339,122 @@ it('pages the inbox ten messages at a time', function () {
 
     $this->actingAs($admin)->get(route('admin.dashboard', ['page' => 2]))
         ->assertSee('Page 2 of 2');
+});
+
+it('keeps the admin on the Inquiries tab when the Clear link is used', function () {
+    $admin = inboxAdmin();
+    Inquiry::factory()->create(['name' => 'Ana Reyes', 'subject' => 'Liyue']);
+    $marker = '<span hidden data-admin-start-tab="inquiries"></span>';
+    $clearUrl = route('admin.dashboard', ['tab' => 'inquiries']);
+
+    // The Clear link only shows while a filter is active, and it points back to the Inquiries tab.
+    $this->actingAs($admin)->get(route('admin.dashboard', ['q' => 'Ana']))
+        ->assertSee('href="'.$clearUrl.'"', false);
+
+    // Following it clears every filter but still opens the Inquiries tab, not Home.
+    $this->actingAs($admin)->get($clearUrl)
+        ->assertOk()
+        ->assertSee($marker, false)
+        ->assertSee('Ana Reyes');
+
+    // Any other value of the tab parameter is ignored.
+    $this->actingAs($admin)->get(route('admin.dashboard', ['tab' => 'bookings']))
+        ->assertDontSee($marker, false);
+});
+
+// ---- search, filters and tabs ------------------------------------------------------------------
+
+it('searches for a percent sign or an underscore literally, not as a wildcard', function () {
+    Inquiry::factory()->create(['name' => 'Percy Cent', 'message' => 'Is the 20% deposit refundable?']);
+    Inquiry::factory()->create(['name' => 'Plain Person', 'message' => 'Just saying hello over here']);
+    Inquiry::factory()->create(['name' => 'Under Score', 'email' => 'under_score@example.com', 'message' => 'Nothing special about this']);
+    Inquiry::factory()->create(['name' => 'Wildcard Match', 'email' => 'underXscore@example.com', 'message' => 'Another harmless message']);
+    $admin = inboxAdmin();
+
+    $this->actingAs($admin)->get(route('admin.dashboard', ['q' => '%']))
+        ->assertSee('Percy Cent')
+        ->assertDontSee('Plain Person');
+
+    $this->actingAs($admin)->get(route('admin.dashboard', ['q' => 'under_score@']))
+        ->assertSee('Under Score')
+        ->assertDontSee('Wildcard Match');
+});
+
+it('ignores malformed filter values instead of crashing', function () {
+    Inquiry::factory()->create(['name' => 'Still Visible']);
+
+    $this->actingAs(inboxAdmin())
+        ->get('/admin?q[]=x&status[]=open&subject[]=a&tab[]=b')
+        ->assertOk()
+        ->assertSee('Still Visible');
+});
+
+it('ignores a status filter it does not know', function () {
+    Inquiry::factory()->create(['name' => 'Rita Resolved', 'status' => 'resolved']);
+    Inquiry::factory()->create(['name' => 'Penny Pending', 'status' => 'pending']);
+
+    $this->actingAs(inboxAdmin())->get(route('admin.dashboard', ['status' => 'archived']))
+        ->assertOk()
+        ->assertSee('Rita Resolved')
+        ->assertSee('Penny Pending');
+});
+
+it('opens the tab named in the address', function () {
+    $admin = inboxAdmin();
+
+    $this->actingAs($admin)->get(route('admin.dashboard', ['tab' => 'customers']))
+        ->assertSee('<span hidden data-admin-start-tab="customers"></span>', false);
+
+    $this->actingAs($admin)->get(route('admin.dashboard', ['tab' => 'nonsense']))
+        ->assertDontSee('data-admin-start-tab', false);
+
+    $this->actingAs($admin)->get(route('admin.dashboard'))
+        ->assertDontSee('data-admin-start-tab', false);
+});
+
+it('loads the dashboard styles and script from files, not inline', function () {
+    $this->actingAs(inboxAdmin())->get(route('admin.dashboard'))
+        ->assertSee('css/admin.css', false)
+        ->assertSee('js/admin.js', false)
+        ->assertDontSee('<style>', false);
+});
+
+// ---- replying and statuses ---------------------------------------------------------------------
+
+it('refuses a second reply to a message while the first one is being sent', function () {
+    Mail::fake();
+    $inquiry = Inquiry::factory()->create();
+    $lock = Cache::lock('inquiry-reply:'.$inquiry->id, 30);
+    expect($lock->get())->toBeTrue();
+
+    $this->actingAs(inboxAdmin())
+        ->post(route('admin.inquiries.reply', $inquiry), replyPayload())
+        ->assertRedirect()
+        ->assertSessionHas('inquiry_error');
+
+    Mail::assertNothingSent();
+    expect($inquiry->replies()->count())->toBe(0);
+
+    $lock->release();
+});
+
+it('refuses a reply subject with a line break, which could add hidden email headers', function () {
+    Mail::fake();
+    $inquiry = Inquiry::factory()->create();
+
+    $this->actingAs(inboxAdmin())
+        ->post(route('admin.inquiries.reply', $inquiry), replyPayload(['subject' => "Hello\r\nBcc: evil@example.com"]))
+        ->assertSessionHasErrors('subject');
+
+    Mail::assertNothingSent();
+});
+
+it('refuses a status it does not know', function () {
+    $inquiry = Inquiry::factory()->create();
+
+    $this->actingAs(inboxAdmin())
+        ->patch(route('admin.inquiries.status', $inquiry), ['status' => 'archived'])
+        ->assertSessionHasErrors('status');
+
+    expect($inquiry->fresh()->status)->toBe('pending');
 });

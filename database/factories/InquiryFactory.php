@@ -19,7 +19,7 @@ class InquiryFactory extends Factory
             'email' => fake()->safeEmail(),
             'subject' => 'Other',
             'message' => fake()->sentence(12),
-            'status' => 'pending',
+            'status' => Inquiry::STATUS_PENDING,
             'consented_at' => now(),
         ];
     }

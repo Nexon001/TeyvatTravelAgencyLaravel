@@ -12,7 +12,7 @@ return [
     'booking' => [
         'title' => 'Booking',
         'items' => [
-            ['How do I book an itinerary?', 'Browse the seven nations, pick an itinerary and press Book Now. Online booking is still being built, so for now email your chosen itinerary to '.config('app.desk_email').' and the Director\'s desk will confirm the details with you.'],
+            ['How do I book an itinerary?', 'Browse the seven nations, pick an itinerary and press Book Now. Online booking is still being built, so for now email your chosen itinerary to '.config('agency.desk_email').' and the Director\'s desk will confirm the details with you.'],
             ['How long does it take to get a reply?', 'Most inquiries are answered, and itineraries confirmed, within 3–5 business days.'],
             ['How long are the itineraries?', 'Our curated itineraries run from 2 to 6 days. Each card on the nation pages shows the exact number of days and nights.'],
             ['Are prices per person?', 'Yes. Every price on the site is per person, in Philippine pesos (₱). The desk confirms the final quote for your group when you book.'],
