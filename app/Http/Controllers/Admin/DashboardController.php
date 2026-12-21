@@ -3,40 +3,41 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\InboxFilterRequest;
 use App\Models\Inquiry;
-use Illuminate\Http\Request;
+use App\Services\DashboardStats;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     private const INBOX_PAGE_SIZE = 10;
 
-    public function index(Request $request): View
+    public function index(InboxFilterRequest $request, DashboardStats $stats): View
     {
-        $filters = [
-            'q' => trim((string) $request->query('q', '')),
-            'status' => (string) $request->query('status', ''),
-            'subject' => (string) $request->query('subject', ''),
-        ];
+        $filters = $request->filters();
 
-        // Unanswered = pending or in progress. Overdue is worked out from business days, so it is done in PHP.
-        $open = Inquiry::query()->whereIn('status', ['pending', 'in progress'])->get(['id', 'status', 'created_at']);
+        // Unanswered = pending or in progress. "Overdue" counts business days, so it is worked out once here
+        // and the page reuses the list instead of recalculating it for every message.
+        $open = Inquiry::query()->open()->get(['id', 'status', 'created_at']);
         $overdueIds = $open->filter(fn (Inquiry $inquiry) => $inquiry->isOverdue())->pluck('id')->all();
 
         $query = Inquiry::query()->with('replies.user');
 
         if ($filters['q'] !== '') {
-            $term = '%'.$filters['q'].'%';
-            $query->where(fn ($where) => $where
-                ->where('name', 'like', $term)
-                ->orWhere('email', 'like', $term)
-                ->orWhere('message', 'like', $term));
+            // "!" is the LIKE escape character, so a "%" or "_" typed in the search box is searched for literally.
+            $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['q']).'%';
+
+            $query->where(function ($where) use ($term) {
+                foreach (['name', 'email', 'message'] as $i => $column) {
+                    $where->{$i === 0 ? 'whereRaw' : 'orWhereRaw'}($column." LIKE ? ESCAPE '!'", [$term]);
+                }
+            });
         }
 
         match ($filters['status']) {
-            'open' => $query->whereIn('status', ['pending', 'in progress']),
+            'open' => $query->open(),
             'overdue' => $query->whereIn('id', $overdueIds),
-            'pending', 'in progress', 'resolved' => $query->where('status', $filters['status']),
+            Inquiry::STATUS_PENDING, Inquiry::STATUS_IN_PROGRESS, Inquiry::STATUS_RESOLVED => $query->where('status', $filters['status']),
             default => null,
         };
 
@@ -45,12 +46,17 @@ class DashboardController extends Controller
         }
 
         return view('admin.dashboard', [
+            'activeTab' => $request->activeTab(),
             'inquiries' => $query->latest()->latest('id')->paginate(self::INBOX_PAGE_SIZE)->withQueryString(),
             'inquiryTotal' => Inquiry::query()->count(),
             'openCount' => $open->count(),
             'overdueCount' => count($overdueIds),
+            'overdueIds' => $overdueIds,
             'subjects' => Inquiry::query()->whereNotNull('subject')->distinct()->orderBy('subject')->pluck('subject'),
             'filters' => $filters,
+            'summary' => $stats->summary(),
+            'monthly' => $stats->monthlyBookings(),
+            'topItineraries' => $stats->topItineraries(),
         ]);
     }
 }

@@ -222,3 +222,35 @@ it('sends visitors who are not logged in away from the inbox', function () {
 
     $this->get(route('admin.dashboard'))->assertRedirect();
 });
+
+// ---- field validation --------------------------------------------------------------------------
+
+it('refuses names, emails and messages that are not real text', function (array $overrides, string $field) {
+    $this->post(route('contact.store'), contactPayload($overrides))->assertSessionHasErrors($field);
+
+    expect(Inquiry::count())->toBe(0);
+})->with([
+    'name without letters' => [['name' => '12345'], 'name'],
+    'one-letter name' => [['name' => 'A'], 'name'],
+    'name with a line break' => [['name' => "Ana\nReyes"], 'name'],
+    'email without a dot in the domain' => [['email' => 'ana@localhost'], 'email'],
+    'email with a space' => [['email' => 'ana reyes@example.com'], 'email'],
+    'email too long' => [['email' => str_repeat('a', 95).'@example.com'], 'email'],
+    'message with a control character' => [['message' => "Hello there friend\x07 how are you"], 'message'],
+]);
+
+it('accepts real names with accents, apostrophes and dots', function (string $name) {
+    $this->post(route('contact.store'), contactPayload(['name' => $name]))->assertSessionDoesntHaveErrors();
+
+    expect(Inquiry::where('name', $name)->exists())->toBeTrue();
+})->with([
+    'apostrophe and hyphen' => "Zoë O'Brien-Smith Jr.",
+    'accents' => 'José Álvarez',
+]);
+
+it('keeps line breaks in a message', function () {
+    $this->post(route('contact.store'), contactPayload(['message' => "First line of my question\nSecond line of it"]))
+        ->assertSessionDoesntHaveErrors();
+
+    expect(Inquiry::first()->message)->toContain("\n");
+});

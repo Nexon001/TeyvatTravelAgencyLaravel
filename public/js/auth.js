@@ -113,9 +113,14 @@
   }
 
   function post(form, retried) {
+    var data = new FormData(form);
+    // The hidden _token field only serves visitors without JavaScript. Here the header carries a fresh token,
+    // and Laravel reads the field first, so a stale field would make the retry after a 419 fail again.
+    data.delete('_token');
+
     return fetch(form.action, {
       method: 'POST',
-      body: new FormData(form),
+      body: data,
       credentials: 'same-origin',
       headers: {
         'Accept': 'application/json',

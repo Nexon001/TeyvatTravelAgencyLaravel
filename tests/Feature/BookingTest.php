@@ -1,9 +1,12 @@
 <?php
 
+use App\Mail\BookingConfirmationMail;
 use App\Models\Booking;
+use App\Support\BusinessDate;
 use App\Services\NationCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -15,7 +18,7 @@ function bookingPayload(array $overrides = []): array
         'phone' => '+63 917 123 4567',
         'nation' => 'mondstadt',
         'itinerary' => 'custom',
-        'check_in' => CarbonImmutable::today()->addDays(10)->toDateString(),
+        'check_in' => BusinessDate::today()->addDays(10)->toDateString(),
         'days' => 3,
     ], $overrides);
 }
@@ -37,7 +40,7 @@ it('shows the booking page', function () {
 });
 
 it('reports the slots left on each day', function () {
-    $day = CarbonImmutable::today()->addDays(5);
+    $day = BusinessDate::today()->addDays(5);
     Booking::factory()->count(3)->stay($day->toDateString(), 2)->create();
 
     $this->getJson(route('booking.availability', [
@@ -50,12 +53,14 @@ it('reports the slots left on each day', function () {
         ->assertJsonPath('data.'.$day->addDays(2)->toDateString(), config('booking.daily_capacity'));
 });
 
-it('books a package stay and confirms it straight away', function () {
-    $checkIn = CarbonImmutable::today()->addDays(10);
+it('books a package stay and holds it until the emailed link is opened', function () {
+    Mail::fake();
+    $checkIn = BusinessDate::today()->addDays(10);
 
     $this->postJson(route('booking.store'), bookingPayload(['check_in' => $checkIn->toDateString(), 'days' => 3]))
         ->assertCreated()
-        ->assertJsonPath('status', 'confirmed')
+        ->assertJsonPath('status', 'unverified')
+        ->assertJsonPath('confirm_within_hours', (int) config('booking.confirm_within_hours'))
         ->assertJsonPath('nights', 2)
         ->assertJsonPath('check_out', $checkIn->addDays(2)->toDateString());
 
@@ -64,20 +69,22 @@ it('books a package stay and confirms it straight away', function () {
         'check_in' => $checkIn->toDateString(),
         'check_out' => $checkIn->addDays(2)->toDateString(),
         'is_custom' => false,
-        'status' => 'confirmed',
+        'status' => 'unverified',
     ]);
+
+    Mail::assertSent(BookingConfirmationMail::class, 1);
 });
 
-it('keeps custom stays over the package length pending for the team', function () {
+it('marks stays over the package length as custom, for the team to review once the email is confirmed', function () {
     $this->postJson(route('booking.store'), bookingPayload(['days' => 9]))
         ->assertCreated()
-        ->assertJsonPath('status', 'pending');
+        ->assertJsonPath('status', 'unverified');
 
-    $this->assertDatabaseHas('bookings', ['days' => 9, 'is_custom' => true, 'status' => 'pending']);
+    $this->assertDatabaseHas('bookings', ['days' => 9, 'is_custom' => true, 'status' => 'unverified']);
 });
 
 it('rejects a stay that runs into a fully booked day', function () {
-    $checkIn = CarbonImmutable::today()->addDays(10);
+    $checkIn = BusinessDate::today()->addDays(10);
     fillDays($checkIn->addDay()->toDateString(), 1);
 
     $this->postJson(route('booking.store'), bookingPayload(['check_in' => $checkIn->toDateString(), 'days' => 3]))
@@ -88,7 +95,7 @@ it('rejects a stay that runs into a fully booked day', function () {
 });
 
 it('also needs a free slot on the check-out day', function () {
-    $checkIn = CarbonImmutable::today()->addDays(10);
+    $checkIn = BusinessDate::today()->addDays(10);
     fillDays($checkIn->addDays(2)->toDateString(), 1);   // the 3rd day = check-out day
 
     $this->postJson(route('booking.store'), bookingPayload(['check_in' => $checkIn->toDateString(), 'days' => 3]))
@@ -97,7 +104,7 @@ it('also needs a free slot on the check-out day', function () {
 });
 
 it('still allows a stay that only touches limited days', function () {
-    $checkIn = CarbonImmutable::today()->addDays(10);
+    $checkIn = BusinessDate::today()->addDays(10);
     Booking::factory()->count(config('booking.daily_capacity') - 1)->stay($checkIn->toDateString(), 3)->create();
 
     $this->postJson(route('booking.store'), bookingPayload(['check_in' => $checkIn->toDateString(), 'days' => 3]))
@@ -105,7 +112,7 @@ it('still allows a stay that only touches limited days', function () {
 });
 
 it('does not count cancelled bookings against availability', function () {
-    $checkIn = CarbonImmutable::today()->addDays(10);
+    $checkIn = BusinessDate::today()->addDays(10);
     fillDays($checkIn->toDateString(), 3, 'cancelled');
 
     $this->postJson(route('booking.store'), bookingPayload(['check_in' => $checkIn->toDateString(), 'days' => 3]))
@@ -119,7 +126,7 @@ it('rejects stay lengths outside the allowed range', function (int $days) {
 })->with([1, 15]);
 
 it('rejects check-in days outside the booking window', function (string $offset) {
-    $checkIn = CarbonImmutable::today()->modify($offset)->toDateString();
+    $checkIn = BusinessDate::today()->modify($offset)->toDateString();
 
     $this->postJson(route('booking.store'), bookingPayload(['check_in' => $checkIn]))
         ->assertUnprocessable()
@@ -153,7 +160,7 @@ it('treats the same email in a different case as the same person', function () {
 
 it('caps the upcoming bookings one email can hold', function () {
     config(['booking.max_upcoming_per_email' => 2]);
-    $start = CarbonImmutable::today()->addDays(10);
+    $start = BusinessDate::today()->addDays(10);
 
     foreach ([0, 10] as $offset) {
         $this->postJson(route('booking.store'), bookingPayload(['check_in' => $start->addDays($offset)->toDateString()]))->assertCreated();
@@ -241,4 +248,53 @@ it('resolves itinerary ids, including the home page featured ids', function () {
         ->and($catalog->itinerary('liyue-9'))->toBeNull()
         ->and($catalog->itinerary('nope-0'))->toBeNull()
         ->and($catalog->name('fontaine'))->toBe('Fontaine');
+});
+
+// ---- field validation --------------------------------------------------------------------------
+
+it('refuses names, emails and phone numbers that are not real', function (array $overrides, string $field) {
+    $this->postJson(route('booking.store'), bookingPayload($overrides))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field);
+
+    expect(Booking::count())->toBe(0);
+})->with([
+    'phone too short' => [['phone' => '12345'], 'phone'],
+    'phone one digit short' => [['phone' => '0917 123 456'], 'phone'],
+    'phone one digit too long' => [['phone' => '+63 917 123 45678'], 'phone'],
+    'phone too long' => [['phone' => '1234567890123456'], 'phone'],
+    'phone with letters' => [['phone' => '0917-CALL-ME'], 'phone'],
+    'name without letters' => [['name' => '----'], 'name'],
+    'one-letter name' => [['name' => 'A'], 'name'],
+    'name with a line break' => [['name' => "Ana\r\nBcc: x@y.com"], 'name'],
+    'email without a dot in the domain' => [['email' => 'ana@localhost'], 'email'],
+]);
+
+it('accepts the usual ways of writing a phone number', function (string $phone) {
+    $this->postJson(route('booking.store'), bookingPayload(['phone' => $phone]))->assertCreated();
+})->with([
+    'with country code' => '+63 917 123 4567',
+    'local with dashes' => '0917-123-4567',
+    'with brackets' => '(0917) 123-4567',
+]);
+
+it('follows the phone length set in config/agency.php', function () {
+    // A Manila landline has 10 digits: refused by the default 11 to 12, accepted once the range is widened.
+    $this->postJson(route('booking.store'), bookingPayload(['phone' => '(02) 8123 4567']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('phone');
+
+    config(['agency.phone_digits.min' => 9, 'agency.phone_digits.max' => 12]);
+
+    $this->postJson(route('booking.store'), bookingPayload(['phone' => '(02) 8123 4567']))->assertCreated();
+});
+
+it('tells the traveller how many digits the phone number needs', function () {
+    $this->postJson(route('booking.store'), bookingPayload(['phone' => '12345']))
+        ->assertJsonPath('errors.phone.0', 'Enter a phone number of 11 to 12 digits. Spaces, + and - are fine.');
+
+    config(['agency.phone_digits.min' => 11, 'agency.phone_digits.max' => 11]);
+
+    $this->postJson(route('booking.store'), bookingPayload(['phone' => '12345']))
+        ->assertJsonPath('errors.phone.0', 'Enter a phone number of exactly 11 digits. Spaces, + and - are fine.');
 });

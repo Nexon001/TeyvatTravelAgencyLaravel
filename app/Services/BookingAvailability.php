@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonPeriod;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 
@@ -12,42 +12,48 @@ class BookingAvailability
 {
     public function earliestBookable(): CarbonImmutable
     {
-        return CarbonImmutable::today()->addDays((int) config('booking.lead_days'));
+        return BusinessDate::today()->addDays((int) config('booking.lead_days'));
     }
 
     public function latestBookable(): CarbonImmutable
     {
-        return CarbonImmutable::today()->addMonths((int) config('booking.horizon_months'));
+        return BusinessDate::today()->addMonths((int) config('booking.horizon_months'));
     }
 
     /**
      * Slots still free on each day from $from to $to (inclusive), keyed by Y-m-d.
+     *
+     * Days are plain Y-m-d strings stepped in UTC, so this stays cheap however many bookings overlap the range.
      *
      * @return array<string, int>
      */
     public function remainingByDate(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $capacity = (int) config('booking.daily_capacity');
+        $fromDate = $from->toDateString();
+        $toDate = $to->toDateString();
         $taken = [];
 
-        Booking::query()
+        $stays = Booking::query()
             ->active()
-            ->overlapping($from->toDateString(), $to->toDateString())
-            ->get(['check_in', 'check_out'])
-            ->each(function (Booking $booking) use (&$taken, $from, $to) {
-                $start = CarbonImmutable::parse($booking->check_in)->max($from);
-                $end = CarbonImmutable::parse($booking->check_out)->min($to);
+            ->overlapping($fromDate, $toDate)
+            ->toBase()
+            ->get(['check_in', 'check_out']);
 
-                foreach (CarbonPeriod::create($start, $end) as $day) {
-                    $key = $day->toDateString();
-                    $taken[$key] = ($taken[$key] ?? 0) + 1;
-                }
-            });
+        foreach ($stays as $stay) {
+            $last = strtotime(min((string) $stay->check_out, $toDate).' UTC');
+
+            for ($t = strtotime(max((string) $stay->check_in, $fromDate).' UTC'); $t <= $last; $t += 86400) {
+                $key = gmdate('Y-m-d', $t);
+                $taken[$key] = ($taken[$key] ?? 0) + 1;
+            }
+        }
 
         $remaining = [];
+        $end = strtotime($toDate.' UTC');
 
-        foreach (CarbonPeriod::create($from, $to) as $day) {
-            $key = $day->toDateString();
+        for ($t = strtotime($fromDate.' UTC'); $t <= $end; $t += 86400) {
+            $key = gmdate('Y-m-d', $t);
             $remaining[$key] = max(0, $capacity - ($taken[$key] ?? 0));
         }
 
@@ -71,12 +77,11 @@ class BookingAvailability
         $outside = false;
 
         foreach ($this->remainingByDate($checkIn, $checkOut) as $date => $left) {
-            $day = CarbonImmutable::parse($date);
-
-            if ($day->lt($earliest) || $day->gt($latest)) {
+            // Y-m-d strings sort in date order, so they can be compared directly.
+            if ($date < $earliest->toDateString() || $date > $latest->toDateString()) {
                 $outside = true;
             } elseif ($left <= 0) {
-                $full[] = $day->format('M j');
+                $full[] = BusinessDate::parse($date)->format('M j');
             }
         }
 

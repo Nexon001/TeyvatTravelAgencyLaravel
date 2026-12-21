@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Services\NationCatalog;
+use App\Support\Rules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class StoreBookingRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
@@ -30,9 +31,9 @@ class StoreBookingRequest extends FormRequest
         $maxDays = (int) config('booking.max_custom_days');
 
         return [
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'regex:/^[0-9+()\-\s.]{7,30}$/'],
+            'name' => Rules::personName(120),
+            'email' => Rules::email(255),
+            'phone' => Rules::phone(),
             'check_in' => ['required', 'date_format:Y-m-d'],
             'days' => ['required', 'integer', 'between:'.$minDays.','.$maxDays],
             'nation' => ['required', 'string', Rule::in(app(NationCatalog::class)->slugs())],
@@ -67,7 +68,9 @@ class StoreBookingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.regex' => 'Enter a phone number using digits, spaces, + or -.',
+            'phone.regex' => 'Use only digits, spaces, + ( ) - and . in the phone number.',
+            'name.regex' => 'Enter your name using letters only; line breaks and symbols are not allowed.',
+            'email.regex' => 'Enter a complete email address, like name@example.com.',
             'days.between' => 'Choose a stay of :min to :max days.',
         ];
     }

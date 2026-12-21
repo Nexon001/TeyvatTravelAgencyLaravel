@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
@@ -24,8 +25,8 @@ function registrationPayload(array $overrides = []): array
     return array_merge([
         'name' => 'Ana Reyes',
         'email' => 'ana@example.com',
-        'password' => 'long-secret-1',
-        'password_confirmation' => 'long-secret-1',
+        'password' => 'Long-Secret-123',
+        'password_confirmation' => 'Long-Secret-123',
     ], $overrides);
 }
 
@@ -156,8 +157,8 @@ it('registers a customer, hashes the password and logs them in', function () {
     expect($user)->not->toBeNull()
         ->and($user->name)->toBe('Ana Reyes')
         ->and($user->role)->toBe('customer')
-        ->and($user->password)->not->toBe('long-secret-1')
-        ->and(Hash::check('long-secret-1', $user->password))->toBeTrue();
+        ->and($user->password)->not->toBe('Long-Secret-123')
+        ->and(Hash::check('Long-Secret-123', $user->password))->toBeTrue();
 
     $this->assertAuthenticatedAs($user);
 });
@@ -181,7 +182,7 @@ it('rejects a short or unconfirmed password', function () {
     $this->post(route('register.store'), registrationPayload(['password' => 'short', 'password_confirmation' => 'short']))
         ->assertSessionHasErrors('password');
 
-    $this->post(route('register.store'), registrationPayload(['password_confirmation' => 'something-else-1']))
+    $this->post(route('register.store'), registrationPayload(['password_confirmation' => 'Something-Else-456']))
         ->assertSessionHasErrors('password');
 
     expect(User::count())->toBe(0);
@@ -311,21 +312,21 @@ it('tells the administrator why they were logged out', function () {
 
 it('creates an administrator from the command line', function () {
     $this->artisan('admin:create', ['email' => 'Boss@Example.com', '--name' => 'Boss'])
-        ->expectsQuestion('Password (min 8 characters)', 'long-secret-1')
-        ->expectsQuestion('Confirm password', 'long-secret-1')
+        ->expectsQuestion('Password (min 12 characters)', 'Long-Secret-123')
+        ->expectsQuestion('Confirm password', 'Long-Secret-123')
         ->assertSuccessful();
 
     $admin = User::where('email', 'boss@example.com')->first();
 
     expect($admin->role)->toBe('admin')
         ->and($admin->name)->toBe('Boss')
-        ->and(Hash::check('long-secret-1', $admin->password))->toBeTrue();
+        ->and(Hash::check('Long-Secret-123', $admin->password))->toBeTrue();
 });
 
 it('refuses mismatched passwords in the admin:create command', function () {
     $this->artisan('admin:create', ['email' => 'boss@example.com'])
-        ->expectsQuestion('Password (min 8 characters)', 'long-secret-1')
-        ->expectsQuestion('Confirm password', 'different-1')
+        ->expectsQuestion('Password (min 12 characters)', 'Long-Secret-123')
+        ->expectsQuestion('Confirm password', 'Different-Pass-789')
         ->assertFailed();
 
     expect(User::count())->toBe(0);
@@ -339,4 +340,79 @@ it('can promote an existing customer to administrator', function () {
         ->assertSuccessful();
 
     expect(User::where('email', 'ana@example.com')->first()->role)->toBe('admin');
+});
+
+// ---------- hardening ----------
+
+it('rejects weak passwords at sign-up', function (string $password) {
+    $this->post(route('register.store'), registrationPayload(['password' => $password, 'password_confirmation' => $password]))
+        ->assertSessionHasErrors('password');
+
+    expect(User::count())->toBe(0);
+})->with([
+    'too short' => 'Short1Aa',
+    'no capital letter' => 'alllowercase123',
+    'no small letter' => 'ALLUPPERCASE123',
+    'no number' => 'NoNumbersInHere',
+]);
+
+it('refuses names that are not names at sign-up', function (string $name) {
+    $this->post(route('register.store'), registrationPayload(['name' => $name]))->assertSessionHasErrors('name');
+
+    expect(User::count())->toBe(0);
+})->with([
+    'digits only' => '12345',
+    'one letter' => 'A',
+    'a line break' => "Ana\nReyes",
+]);
+
+it('accepts real names with accents, apostrophes and dots', function (string $name) {
+    $this->post(route('register.store'), registrationPayload(['name' => $name]))->assertSessionDoesntHaveErrors();
+
+    expect(User::where('name', $name)->exists())->toBeTrue();
+})->with([
+    'apostrophe and hyphen' => "Zoë O'Brien-Smith Jr.",
+    'accents' => 'José Álvarez',
+    'vietnamese' => 'Nguyễn Thị Minh',
+]);
+
+it('limits the login to 10 requests a minute from one IP', function () {
+    foreach (range(1, 10) as $attempt) {
+        $this->postJson(route('login.store'), ['email' => 'nobody@example.com', 'password' => 'wrong'])->assertUnprocessable();
+    }
+
+    $this->postJson(route('login.store'), ['email' => 'nobody@example.com', 'password' => 'wrong'])->assertStatus(429);
+});
+
+it('locks the login after many failures from one IP, even across different accounts', function () {
+    $this->withoutMiddleware(ThrottleRequests::class);
+    makeUser('customer');
+
+    foreach (range(1, 20) as $attempt) {
+        $this->post(route('login.store'), ['email' => 'person'.$attempt.'@example.com', 'password' => 'wrong']);
+    }
+
+    $this->post(route('login.store'), ['email' => 'customer@example.com', 'password' => 'right-pass-1'])
+        ->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+});
+
+it('does not issue a remember-me cookie, so the admin idle logout cannot be bypassed', function () {
+    makeUser('customer');
+
+    $this->post(route('login.store'), ['email' => 'customer@example.com', 'password' => 'right-pass-1', 'remember' => '1'])
+        ->assertCookieMissing(auth()->guard('web')->getRecallerName());
+});
+
+it('refuses an oversized password instead of hashing it', function () {
+    $this->postJson(route('login.store'), ['email' => 'customer@example.com', 'password' => str_repeat('a', 256)])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('password');
+});
+
+it('puts a CSRF token in the login and sign-up forms so they also work without JavaScript', function () {
+    $html = $this->get(route('home'))->assertOk()->getContent();
+
+    expect(substr_count($html, 'name="_token"'))->toBeGreaterThanOrEqual(2);
 });

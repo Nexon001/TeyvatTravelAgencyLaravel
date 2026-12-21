@@ -23,6 +23,12 @@ class NationCatalog
         return array_keys($this->all());
     }
 
+    /** @return array<string, mixed>|null One nation's page data, or null for an unknown slug. */
+    public function find(string $slug): ?array
+    {
+        return $this->all()[$slug] ?? null;
+    }
+
     public function name(string $slug): ?string
     {
         return $this->all()[$slug]['name'] ?? null;

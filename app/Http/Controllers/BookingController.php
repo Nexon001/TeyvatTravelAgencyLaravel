@@ -3,17 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreBookingRequest;
+use App\Mail\BookingConfirmationMail;
 use App\Models\Booking;
 use App\Services\BookingAvailability;
 use App\Services\NationCatalog;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -29,7 +34,7 @@ class BookingController extends Controller
             'nations' => $this->catalog->all(),
             'preselect' => $this->preselect($request),
             'config' => [
-                'today' => CarbonImmutable::today()->toDateString(),
+                'today' => BusinessDate::today()->toDateString(),
                 'earliest' => $this->availability->earliestBookable()->toDateString(),
                 'latest' => $this->availability->latestBookable()->toDateString(),
                 'minDays' => (int) config('booking.min_days'),
@@ -79,8 +84,8 @@ class BookingController extends Controller
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
 
-        $from = CarbonImmutable::parse($validated['from']);
-        $to = CarbonImmutable::parse($validated['to'])->min($from->addDays(120));
+        $from = BusinessDate::parse($validated['from']);
+        $to = BusinessDate::parse($validated['to'])->min($from->addDays(120));
 
         return response()->json([
             'data' => $this->availability->remainingByDate($from, $to),
@@ -90,8 +95,18 @@ class BookingController extends Controller
 
     public function store(StoreBookingRequest $request): JsonResponse
     {
+        // A real traveller books once or twice. Stops one connection from holding many dates with made-up emails.
+        $ipKey = 'booking-day|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($ipKey, (int) config('booking.max_per_ip_per_day'))) {
+            return response()->json([
+                'message' => 'Too many bookings were made from this connection today. Please email our desk to book more.',
+                'limit' => 'daily',
+            ], 429);
+        }
+
         $data = $request->validated();
-        $checkIn = CarbonImmutable::parse($data['check_in']);
+        $checkIn = BusinessDate::parse($data['check_in']);
         $days = (int) $data['days'];
         $isCustom = $days > (int) config('booking.max_package_days');
         $itinerary = $data['itinerary'] === 'custom' ? null : $this->catalog->itinerary($data['itinerary']);
@@ -118,7 +133,9 @@ class BookingController extends Controller
                         'check_out' => $checkIn->addDays($days - 1)->toDateString(),
                         'days' => $days,
                         'is_custom' => $isCustom,
-                        'status' => $isCustom ? 'pending' : 'confirmed',
+                        // Holds the dates until the traveller opens the emailed link (see Booking::confirmByEmail()).
+                        'status' => Booking::STATUS_UNVERIFIED,
+                        'confirmation_expires_at' => now()->addHours((int) config('booking.confirm_within_hours')),
                         'nation' => $data['nation'],
                         'itinerary' => $itinerary['id'] ?? null,
                         'itinerary_title' => $itinerary['title'] ?? null,
@@ -131,9 +148,25 @@ class BookingController extends Controller
             ], 503);
         }
 
+        try {
+            Mail::to($booking->email)->send(new BookingConfirmationMail($booking, $booking->confirmationUrl()));
+        } catch (Throwable $e) {
+            report($e);
+
+            // The traveller never got the link, so the held dates are released instead of sitting there until they expire.
+            $booking->delete();
+
+            return response()->json([
+                'message' => 'We could not send the confirmation email, so nothing was booked. Please check the address and try again in a few minutes, or email our desk.',
+            ], 503);
+        }
+
+        RateLimiter::hit($ipKey, 86400);
+
         return response()->json([
             'reference' => $booking->reference,
             'status' => $booking->status,
+            'confirm_within_hours' => (int) config('booking.confirm_within_hours'),
             'name' => $booking->name,
             'email' => $booking->email,
             'nation' => $this->catalog->name($booking->nation),
@@ -169,7 +202,7 @@ class BookingController extends Controller
         $upcoming = Booking::query()
             ->active()
             ->where('email', $email)
-            ->where('check_out', '>=', CarbonImmutable::today()->toDateString())
+            ->where('check_out', '>=', BusinessDate::today()->toDateString())
             ->count();
 
         if ($upcoming >= $limit) {

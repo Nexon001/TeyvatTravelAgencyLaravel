@@ -36,7 +36,7 @@
     <p>You may ask us to show you the data we hold about you, correct it, or delete or block it. You may also withdraw your consent or object to how we use your data. If you believe your data was mishandled, you may file a complaint with the National Privacy Commission.</p>
 
     <h2>Contact us</h2>
-    <p>To use any of these rights, email <a href="mailto:{{ config('app.desk_email') }}">{{ config('app.desk_email') }}</a>.</p>
+    <p>To use any of these rights, email <a href="mailto:{{ config('agency.desk_email') }}">{{ config('agency.desk_email') }}</a>.</p>
   </div>
 </section>
 @endsection

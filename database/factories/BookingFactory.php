@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Booking;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -16,7 +17,7 @@ class BookingFactory extends Factory
 
     public function definition(): array
     {
-        $checkIn = CarbonImmutable::today()->addDays(fake()->numberBetween(2, 60));
+        $checkIn = BusinessDate::today()->addDays(fake()->numberBetween(2, 60));
         $days = fake()->numberBetween(2, 6);
 
         return [
@@ -28,7 +29,7 @@ class BookingFactory extends Factory
             'check_out' => $checkIn->addDays($days - 1)->toDateString(),
             'days' => $days,
             'is_custom' => false,
-            'status' => 'confirmed',
+            'status' => Booking::STATUS_CONFIRMED,
         ];
     }
 

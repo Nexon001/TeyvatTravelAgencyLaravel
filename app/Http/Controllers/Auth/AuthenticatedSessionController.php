@@ -35,7 +35,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         $target = $request->session()->pull('url.intended')
-            ?? ($request->user()->role === 'admin' ? route('admin.dashboard') : null);
+            ?? ($request->user()->isAdmin() ? route('admin.dashboard') : null);
 
         return $request->wantsJson()
             ? response()->json(['redirect' => $target])
