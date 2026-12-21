@@ -38,13 +38,13 @@ it('asks an account with an unconfirmed email to confirm it first', function () 
     $this->actingAs($user)->get(route('my-bookings'))->assertRedirect(route('verification.notice'));
 });
 
-it('shows a link to My bookings to customers but not to the Director', function () {
-    $this->actingAs(customer())->get(route('home'))->assertSee('href="'.route('my-bookings').'"', false);
+it('shows a link to the dashboard to customers but not to the Director', function () {
+    $this->actingAs(customer())->get(route('home'))->assertSee('href="'.route('portal.dashboard').'"', false);
 
     $director = customer(['email' => 'director@example.com']);
     $director->forceFill(['role' => User::ROLE_ADMIN])->save();
 
-    $this->actingAs($director)->get(route('home'))->assertDontSee('href="'.route('my-bookings').'"', false);
+    $this->actingAs($director)->get(route('home'))->assertDontSee('href="'.route('portal.dashboard').'"', false);
 });
 
 // ---- the list ----------------------------------------------------------------------------------

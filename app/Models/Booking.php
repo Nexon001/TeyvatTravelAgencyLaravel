@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\MapsLegacyAttributes;
+use App\Services\BookingInvoices;
 use App\Support\BusinessDate;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -282,6 +283,10 @@ class Booking extends Model
         });
 
         $this->refresh();
+
+        if ($changed) {
+            app(BookingInvoices::class)->sync($this);
+        }
 
         return $changed;
     }

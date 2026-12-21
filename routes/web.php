@@ -20,6 +20,7 @@ use App\Http\Controllers\DemoPaymentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MyBookingsController;
 use App\Http\Controllers\NationController;
+use App\Http\Controllers\PortalController;
 use App\Http\Middleware\AdminIdleTimeout;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Services\NationCatalog;
@@ -86,6 +87,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:6,1')->name('verification.send');
 
     Route::middleware('verified')->group(function () {
+        // Customer portal.
+        Route::get('/dashboard', [PortalController::class, 'dashboard'])->name('portal.dashboard');
+        Route::get('/dashboard/packages', [PortalController::class, 'packages'])->name('portal.packages');
+        Route::get('/my-bookings/{booking}/invoice', [PortalController::class, 'invoice'])->name('portal.invoice');
+        Route::get('/my-bookings/{booking}/passengers', [PortalController::class, 'passengers'])->name('portal.passengers');
+        Route::put('/my-bookings/{booking}/passengers', [PortalController::class, 'updatePassengers'])
+            ->middleware('throttle:20,1')->name('portal.passengers.update');
         Route::get('/my-bookings', [MyBookingsController::class, 'index'])->name('my-bookings');
         Route::post('/my-bookings/{booking}/cancel', [MyBookingsController::class, 'requestCancellation'])
             ->middleware('throttle:10,1')->name('my-bookings.cancel');

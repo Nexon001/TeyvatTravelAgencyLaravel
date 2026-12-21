@@ -9,6 +9,9 @@
 */
 
 return [
+
+    // Payment is due this many days before check-in (shown on invoices and the customer dashboard).
+    'payment_due_days_before' => 14,
     // School presentations can enable the simulated checkout locally.
     'demo_payments' => env('DEMO_PAYMENTS_ENABLED', false),
 

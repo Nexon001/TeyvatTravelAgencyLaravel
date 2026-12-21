@@ -55,7 +55,7 @@
           @if (auth()->user()->isAdmin())
             <a class="btn btn-outline btn-pill btn-sm" href="{{ route('admin.dashboard') }}">Dashboard</a>
           @else
-            <a class="btn btn-outline btn-pill btn-sm" href="{{ route('my-bookings') }}">My bookings</a>
+            <a class="btn btn-outline btn-pill btn-sm" href="{{ route('portal.dashboard') }}">My dashboard</a>
           @endif
           <form method="POST" action="{{ route('logout') }}" class="nav-logout">
             @csrf

@@ -18,7 +18,7 @@
 <section class="section account-page">
   <div class="container">
     <div class="account-card account-card--wide">
-      <span class="eyebrow">Your account</span>
+      @include('portal.tabs')
       <h1>My bookings</h1>
 
       @if (session('my_bookings_status'))
@@ -49,6 +49,13 @@
                 @endif
               </dd>
             </dl>
+
+            <p class="mb-note">
+              @if ($booking->total_price !== null && ($booking->status !== 'cancelled' || $booking->invoices()->exists()))
+                <a href="{{ route('portal.invoice', $booking) }}">View invoice</a> &middot;
+              @endif
+              <a href="{{ route('portal.passengers', $booking) }}">Passenger records</a>
+            </p>
 
             @if ($booking->paid_at)
               <p class="mb-note">Payment received.</p>
