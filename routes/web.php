@@ -31,6 +31,12 @@ Route::view('/privacy', 'Privacy')->name('privacy');
 // Contact form on the home page (FR-30, FR-31). The honeypot and consent checks live in StoreInquiryRequest.
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:5,1');
 
+// Privacy Notice (NFR-03): linked from the consent checkbox on the forms.
+Route::view('/privacy', 'Privacy')->name('privacy');
+
+// Contact form on the home page (FR-30, FR-31). The honeypot and consent checks live in StoreInquiryRequest.
+Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:5,1');
+
 // Booking: pick a stay length, then a check-in date on the availability calendar.
 Route::get('/book', [BookingController::class, 'create'])->name('booking');
 Route::get('/book/availability', [BookingController::class, 'availability'])->name('booking.availability')->middleware('throttle:60,1');
