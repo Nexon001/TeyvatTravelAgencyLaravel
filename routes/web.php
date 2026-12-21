@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Account\BookingController as AccountBookingController;
+use App\Http\Controllers\Account\DashboardController as AccountDashboardController;
+use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -8,6 +11,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ContactController;
 use App\Http\Middleware\AdminIdleTimeout;
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\EnsureUserIsCustomer;
 use Illuminate\Support\Facades\Route;
 
 // CompanyProfile is now the site's home page.
@@ -42,6 +46,27 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
+
+// Traveller dashboard: only for customer accounts (administrators are sent to /admin).
+// no_store stops the browser's Back button from showing it after logging out.
+Route::middleware(['auth', EnsureUserIsCustomer::class, 'cache.headers:no_store;private'])
+    ->prefix('account')
+    ->name('account.')
+    ->group(function () {
+        Route::get('/', [AccountDashboardController::class, 'index'])->name('dashboard');
+
+        // My bookings (FR-23) and cancelling one the desk has not confirmed yet (FR-24).
+        Route::get('/bookings', [AccountBookingController::class, 'index'])->name('bookings');
+        Route::get('/bookings/{reference}', [AccountBookingController::class, 'show'])->name('bookings.show');
+        Route::post('/bookings/{reference}/cancel', [AccountBookingController::class, 'cancel'])
+            ->middleware('throttle:10,1')->name('bookings.cancel');
+
+        // Profile and password (FR-02).
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
+            ->middleware('throttle:6,1')->name('profile.password');
+    });
 
 // Admin area: must be logged in (auth), be an administrator (FR-33) and not be idle for too long (FR-35).
 // no_store stops the browser's Back button from showing an admin page after logging out.

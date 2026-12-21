@@ -204,17 +204,17 @@
               </div>
               <div class="contact-field">
                 <label for="bk-name">Full name</label>
-                <input id="bk-name" name="name" type="text" autocomplete="name" maxlength="120" required>
+                <input id="bk-name" name="name" type="text" autocomplete="name" maxlength="120" value="{{ $prefill['name'] }}" required>
                 <span class="contact-error" id="bk-err-name" data-error-for="name"></span>
               </div>
               <div class="contact-field">
                 <label for="bk-email">Email</label>
-                <input id="bk-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="255" required>
+                <input id="bk-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="255" value="{{ $prefill['email'] }}" required>
                 <span class="contact-error" id="bk-err-email" data-error-for="email"></span>
               </div>
               <div class="contact-field">
                 <label for="bk-phone">Phone</label>
-                <input id="bk-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" pattern="[0-9+\(\)\s.\-]{7,30}" title="Digits, spaces, + or - (7 to 30 characters)" required>
+                <input id="bk-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" value="{{ $prefill['phone'] }}" pattern="[0-9+\(\)\s.\-]{7,30}" title="Digits, spaces, + or - (7 to 30 characters)" required>
                 <span class="contact-error" id="bk-err-phone" data-error-for="phone"></span>
               </div>
             </div>

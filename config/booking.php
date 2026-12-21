@@ -28,6 +28,11 @@ return [
     // Keeps a single person from filling the calendar with pending or fake bookings.
     'max_upcoming_per_email' => (int) env('BOOKING_MAX_PER_EMAIL', 3),
 
+    // Statuses a traveller may cancel from their dashboard (FR-24: only bookings the desk has not confirmed).
+    // Ready-made packages are saved as "confirmed" straight away, so they are not cancellable online unless
+    // 'confirmed' is added here; the traveller then has to contact the desk.
+    'customer_cancel_statuses' => ['pending'],
+
     // Earliest check-in is today + lead_days; latest is horizon_months ahead.
     'lead_days' => 1,
     'horizon_months' => 12,

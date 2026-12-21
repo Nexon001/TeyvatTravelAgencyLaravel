@@ -1,0 +1,186 @@
+/* account.css: the traveller dashboard (/account). Uses the site's tokens from style.css. */
+
+.acct-page{ padding-block:40px 96px; }
+
+/* ---------- header ---------- */
+.acct-header{ margin-bottom:28px; }
+.acct-title{ margin:0; color:var(--ink); font-family:var(--font-display); font-size:clamp(1.7rem,3vw,2.3rem); font-weight:600; line-height:1.15; }
+.acct-lede{ margin:8px 0 0; color:var(--ink-soft); }
+
+/* ---------- shell: nav rail + content ---------- */
+.acct-shell{ display:grid; grid-template-columns:minmax(200px,240px) minmax(0,1fr); gap:clamp(24px,4vw,56px); align-items:start; }
+.acct-nav{ position:sticky; top:calc(var(--header-h) + 20px); display:grid; gap:20px; }
+.acct-nav ul{ display:grid; gap:2px; margin:0; padding:0; list-style:none; border-left:2px solid var(--line); }
+.acct-nav a:not(.btn){
+  display:block; margin-left:-2px; padding:10px 16px; border-left:2px solid transparent;
+  color:var(--ink-soft); font-weight:600; font-size:.92rem; text-decoration:none;
+}
+.acct-nav a:not(.btn):hover{ color:var(--ink); background:var(--accent-soft); }
+.acct-nav a[aria-current="page"]{ border-left-color:var(--gold-deep); color:var(--ink); background:var(--accent-soft); }
+.acct-nav__book{ justify-self:start; }
+.acct-main{ min-width:0; outline:none; }
+
+/* ---------- flash messages ---------- */
+.acct-flash{ margin:0 0 20px; padding:12px 16px; border-radius:var(--radius-sm); border:1px solid; font-size:.92rem; }
+.acct-flash--ok{ background:#e7f4ea; border-color:#b9dcc2; color:#1e5b2d; }
+.acct-flash--err{ background:#fbeaea; border-color:#efbcbc; color:#8a1f1f; }
+
+/* ---------- type ---------- */
+.acct-h2{ margin:0 0 6px; color:var(--ink); font-family:var(--font-display); font-size:1.35rem; font-weight:600; line-height:1.25; }
+.acct-h3{ margin:0 0 12px; color:var(--ink); font-family:var(--font-display); font-size:1.05rem; font-weight:600; }
+.acct-panel .acct-h3:not(:first-child){ margin-top:26px; }
+.acct-muted{ margin:6px 0 0; color:var(--ink-soft); font-size:.86rem; line-height:1.5; max-width:62ch; }
+.acct-note{ margin-top:28px; }
+.acct-ref{ font-variant-numeric:tabular-nums; letter-spacing:.04em; }
+.acct-back{ margin:0 0 14px; font-size:.86rem; }
+.acct-back a{ color:var(--gold-deep); font-weight:600; }
+.acct-section{ margin-top:36px; }
+.acct-section-head{ display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px 20px; margin-bottom:18px; }
+
+/* ---------- next trip: the ticket ---------- */
+.acct-ticket{
+  --notch:24px;
+  display:grid; grid-template-columns:minmax(0,1fr) 250px;
+  border-radius:var(--radius); overflow:hidden;
+  background:radial-gradient(circle at 100% 0,rgba(217,165,72,.18),transparent 45%),linear-gradient(145deg,var(--navy),var(--navy-deep));
+  color:var(--cream); box-shadow:var(--shadow-lg);
+}
+.acct-ticket__trip{ padding:clamp(22px,3vw,34px); }
+.acct-ticket__when{ margin:0 0 10px; color:var(--gold); font-weight:700; font-size:.86rem; }
+.acct-ticket__nation{ margin:0; font-family:var(--font-display); font-size:clamp(2rem,4.5vw,3rem); font-weight:600; line-height:1.05; color:var(--cream); }
+.acct-ticket__route{ margin:8px 0 0; color:rgba(244,238,226,.78); font-size:1rem; }
+.acct-ticket__dates{ display:flex; flex-wrap:wrap; gap:14px 32px; margin:26px 0 0; }
+.acct-ticket__dates dt{ color:rgba(244,238,226,.6); font-size:.76rem; }
+.acct-ticket__dates dd{ margin:3px 0 0; font-weight:600; font-size:.95rem; }
+.acct-ticket__stub{
+  position:relative; display:grid; align-content:center; justify-items:start; gap:10px;
+  padding:clamp(22px,3vw,30px); border-left:2px dashed rgba(217,165,72,.5);
+}
+.acct-ticket__stub::before,.acct-ticket__stub::after{
+  content:""; position:absolute; left:calc(var(--notch) / -2 - 1px); width:var(--notch); height:var(--notch);
+  border-radius:50%; background:var(--bg);
+}
+.acct-ticket__stub::before{ top:calc(var(--notch) / -2); }
+.acct-ticket__stub::after{ bottom:calc(var(--notch) / -2); }
+.acct-ticket__label{ margin:0; color:rgba(244,238,226,.6); font-size:.76rem; }
+.acct-ticket__ref{ margin:0; font-family:var(--font-display); font-size:1.5rem; font-weight:600; letter-spacing:.05em; font-variant-numeric:tabular-nums; }
+
+/* ---------- status labels ---------- */
+.acct-status{ display:inline-block; padding:3px 11px; border-radius:999px; font-size:.76rem; font-weight:700; white-space:nowrap; }
+.acct-status--confirmed{ background:#e7f4ea; color:#1e5b2d; }
+.acct-status--pending{ background:#fdf0d5; color:#7a5200; }
+.acct-status--done{ background:#e6eefb; color:#1f4a8a; }
+.acct-status--cancelled{ background:#eceef2; color:#4b5262; }
+
+/* ---------- counts strip ---------- */
+.acct-counts{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:12px 0 0; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface); }
+.acct-counts > div{ padding:16px 18px; }
+.acct-counts > div + div{ border-left:1px solid var(--line); }
+.acct-counts dt{ color:var(--ink-soft); font-size:.8rem; }
+.acct-counts dd{ margin:6px 0 0; color:var(--navy); font-family:var(--font-display); font-size:1.8rem; font-weight:600; line-height:1; font-variant-numeric:tabular-nums; }
+
+/* ---------- activity ---------- */
+.acct-activity{ display:grid; margin:12px 0 0; padding:0; list-style:none; border-top:1px solid var(--line); }
+.acct-activity li{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; padding:12px 0; border-bottom:1px solid var(--line); font-size:.9rem; }
+.acct-activity__what{ font-weight:600; color:var(--ink); }
+.acct-activity a{ color:var(--gold-deep); font-weight:600; font-variant-numeric:tabular-nums; }
+.acct-activity__time{ margin-left:auto; color:var(--ink-soft); font-size:.8rem; }
+
+/* ---------- booking list ---------- */
+.acct-tabs{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 18px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.acct-tabs a{ padding:7px 16px; border-radius:999px; color:var(--ink-soft); font-size:.86rem; font-weight:600; text-decoration:none; }
+.acct-tabs a:hover{ background:var(--accent-soft); color:var(--ink); }
+.acct-tabs a[aria-current="true"]{ background:var(--navy); color:var(--cream); }
+.acct-bookings{ display:grid; gap:10px; margin:0; padding:0; list-style:none; }
+.acct-booking{
+  display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1.2fr) auto auto; align-items:center; gap:10px 22px;
+  padding:16px 20px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface);
+  color:var(--ink); text-decoration:none;
+}
+.acct-booking:hover{ border-color:var(--gold); box-shadow:var(--shadow-md); }
+.acct-booking__trip{ display:grid; gap:2px; min-width:0; }
+.acct-booking__trip strong{ font-family:var(--font-display); font-size:1.05rem; font-weight:600; }
+.acct-booking__trip span{ color:var(--ink-soft); font-size:.86rem; overflow-wrap:anywhere; }
+.acct-booking__dates{ display:grid; gap:2px; font-size:.9rem; }
+.acct-booking__dates small{ color:var(--ink-soft); font-size:.78rem; }
+.acct-booking__ref{ color:var(--ink-soft); font-size:.82rem; font-variant-numeric:tabular-nums; letter-spacing:.03em; }
+.acct-pager{ display:flex; align-items:center; gap:12px; margin:22px 0 0; font-size:.84rem; }
+.acct-pager a,.acct-pager span[aria-disabled]{ display:inline-block; padding:7px 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); text-decoration:none; }
+.acct-pager a:hover{ border-color:var(--gold); }
+.acct-pager span[aria-disabled]{ color:var(--ink-soft); opacity:.55; }
+.acct-pager__page{ color:var(--ink-soft); }
+.acct-pager a:focus-visible{ outline:2px solid var(--gold-deep); outline-offset:2px; }
+
+/* ---------- empty states ---------- */
+.acct-empty{ display:grid; justify-items:start; gap:8px; padding:30px clamp(20px,3vw,32px); border:1px dashed rgba(185,133,43,.55); border-radius:var(--radius); background:var(--surface); }
+.acct-empty h2,.acct-empty h3{ margin:0; font-family:var(--font-display); font-size:1.2rem; font-weight:600; }
+.acct-empty p{ margin:0 0 6px; color:var(--ink-soft); max-width:56ch; }
+.acct-empty--hero{ padding-block:40px; }
+
+/* ---------- booking detail and profile panels ---------- */
+.acct-columns{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+.acct-panel{ padding:clamp(18px,2.5vw,28px); border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+.acct-columns + .acct-panel{ margin-top:20px; }
+.acct-panel > p:first-of-type{ margin-top:0; }
+.acct-facts{ display:grid; gap:12px; margin:0; }
+.acct-facts div{ display:grid; grid-template-columns:110px minmax(0,1fr); gap:10px; }
+.acct-facts dt{ color:var(--ink-soft); font-size:.84rem; }
+.acct-facts dd{ margin:0; font-weight:600; font-size:.92rem; overflow-wrap:anywhere; }
+
+.acct-timeline{ display:grid; gap:0; margin:0; padding:0; list-style:none; }
+.acct-timeline__item{ position:relative; display:grid; gap:2px; padding:0 0 20px 24px; border-left:2px solid var(--line); margin-left:6px; font-size:.9rem; }
+.acct-timeline__item:last-child{ padding-bottom:0; border-left-color:transparent; }
+.acct-timeline__item::before{ content:""; position:absolute; left:-7px; top:3px; width:12px; height:12px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 3px var(--surface); }
+.acct-timeline__item--cancelled::before{ background:#8b92a3; }
+.acct-timeline__item--confirmed::before{ background:#2f8a4a; }
+.acct-timeline__item span{ color:var(--ink-soft); }
+.acct-timeline__item time{ color:var(--ink-soft); font-size:.78rem; }
+
+.acct-cancel p{ margin:0 0 14px; max-width:62ch; }
+.acct-cancel a{ color:var(--gold-deep); font-weight:600; }
+.acct-confirm summary{ display:inline-block; cursor:pointer; list-style:none; }
+.acct-confirm summary::-webkit-details-marker{ display:none; }
+.acct-confirm form{ display:grid; gap:12px; margin-top:16px; max-width:480px; }
+.btn-danger{ background:#b3261e; color:#fff; border-color:#b3261e; }
+.btn-danger:hover{ background:#96201a; }
+
+/* ---------- forms ---------- */
+.acct-panel form{ display:grid; gap:10px; }
+.acct-field{ display:grid; gap:6px; margin-top:6px; color:var(--ink-soft); font-size:.84rem; font-weight:600; }
+.acct-field input,.acct-field textarea{
+  width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:var(--radius-sm);
+  background:var(--bg); color:var(--ink); font:400 .94rem var(--font-body);
+}
+.acct-field textarea{ resize:vertical; min-height:84px; }
+.acct-field input[readonly]{ background:var(--cream); color:var(--ink-soft); }
+.acct-field input:focus-visible,.acct-field textarea:focus-visible{ border-color:var(--gold-deep); outline:2px solid rgba(217,165,72,.4); outline-offset:1px; }
+.acct-field input[aria-invalid="true"]{ border-color:#b3261e; }
+.acct-error{ margin:0; color:#8a1f1f; font-size:.84rem; }
+.acct-panel form .btn{ justify-self:start; margin-top:8px; }
+
+.acct-nav a:focus-visible,.acct-booking:focus-visible,.acct-tabs a:focus-visible,.acct-confirm summary:focus-visible,.acct-back a:focus-visible{
+  outline:2px solid var(--gold-deep); outline-offset:2px;
+}
+
+/* ---------- small screens ---------- */
+@media (max-width:900px){
+  .acct-shell{ grid-template-columns:1fr; gap:22px; }
+  .acct-nav{ position:static; }
+  .acct-nav ul{ display:flex; flex-wrap:wrap; gap:6px; border-left:0; }
+  .acct-nav a:not(.btn){ margin:0; padding:8px 14px; border:1px solid var(--line); border-radius:999px; }
+  .acct-nav a[aria-current="page"]{ border-color:var(--gold-deep); }
+  .acct-columns{ grid-template-columns:1fr; }
+}
+@media (max-width:680px){
+  .acct-ticket{ grid-template-columns:1fr; }
+  .acct-ticket__stub{ border-left:0; border-top:2px dashed rgba(217,165,72,.5); }
+  .acct-ticket__stub::before,.acct-ticket__stub::after{ top:calc(var(--notch) / -2 - 1px); bottom:auto; }
+  .acct-ticket__stub::before{ left:calc(var(--notch) / -2); }
+  .acct-ticket__stub::after{ left:auto; right:calc(var(--notch) / -2); }
+  .acct-counts{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .acct-counts > div:nth-child(3){ border-left:0; }
+  .acct-counts > div:nth-child(n+3){ border-top:1px solid var(--line); }
+  .acct-booking{ grid-template-columns:1fr auto; }
+  .acct-booking__dates{ grid-column:1 / -1; }
+  .acct-facts div{ grid-template-columns:1fr; gap:2px; }
+}

@@ -53,6 +53,8 @@
         @auth
           @if (auth()->user()->role === 'admin')
             <a class="btn btn-outline btn-pill btn-sm" href="{{ route('admin.dashboard') }}">Dashboard</a>
+          @elseif (auth()->user()->isCustomer())
+            <a class="btn btn-outline btn-pill btn-sm" href="{{ route('account.dashboard') }}">My dashboard</a>
           @endif
           <form method="POST" action="{{ route('logout') }}" class="nav-logout">
             @csrf

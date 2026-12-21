@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -43,8 +45,15 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($data['password']),
         ]);
 
-        // The role is never taken from the request: every sign-up is a customer.
-        $user->forceFill(['role' => 'customer'])->save();
+        // The role is never taken from the request: every sign-up is a customer, with a traveller profile (CUSTOMERS).
+        DB::transaction(function () use ($user) {
+            $user->forceFill(['role' => 'customer'])->save();
+
+            $user->customer()->create([
+                ...Customer::splitName($user->name),
+                'email' => $user->email,
+            ]);
+        });
 
         event(new Registered($user));
 

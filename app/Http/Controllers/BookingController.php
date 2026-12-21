@@ -28,6 +28,8 @@ class BookingController extends Controller
         return view('Booking', [
             'nations' => $this->catalog->all(),
             'preselect' => $this->preselect($request),
+            // A logged-in customer does not retype their details.
+            'prefill' => $this->prefill($request),
             'config' => [
                 'today' => CarbonImmutable::today()->toDateString(),
                 'earliest' => $this->availability->earliestBookable()->toDateString(),
@@ -41,6 +43,19 @@ class BookingController extends Controller
                 'csrfUrl' => route('booking.csrf'),
             ],
         ]);
+    }
+
+    /** @return array{name: string, email: string, phone: string} */
+    private function prefill(Request $request): array
+    {
+        $user = $request->user();
+        $customer = $user?->isCustomer() ? $user->ensureCustomer() : null;
+
+        return [
+            'name' => $customer?->full_name ?? '',
+            'email' => $customer?->email ?? '',
+            'phone' => (string) $customer?->phone,
+        ];
     }
 
     /**
@@ -96,11 +111,15 @@ class BookingController extends Controller
         $isCustom = $days > (int) config('booking.max_package_days');
         $itinerary = $data['itinerary'] === 'custom' ? null : $this->catalog->itinerary($data['itinerary']);
 
+        // A logged-in traveller's booking shows up on their dashboard; a guest's booking stays unlinked.
+        $user = $request->user();
+        $customerId = $user?->isCustomer() ? $user->ensureCustomer()->id : null;
+
         try {
             // One booking at a time: the lock stops two people taking the last slot at the same moment
             // (SQLite has no row locks). The check runs again inside it because the calendar may be stale.
-            $booking = Cache::lock('bookings:write', 10)->block(5, function () use ($data, $checkIn, $days, $isCustom, $itinerary) {
-                return DB::transaction(function () use ($data, $checkIn, $days, $isCustom, $itinerary) {
+            $booking = Cache::lock('bookings:write', 10)->block(5, function () use ($data, $checkIn, $days, $isCustom, $itinerary, $customerId, $user) {
+                return DB::transaction(function () use ($data, $checkIn, $days, $isCustom, $itinerary, $customerId, $user) {
                     $this->availability->ensureAvailable($checkIn, $days);
                     $this->ensureNotDuplicate($data['email'], $checkIn, $days);
                     $this->ensureUnderLimit($data['email']);
@@ -109,7 +128,8 @@ class BookingController extends Controller
                         $reference = 'TTS-'.Str::upper(Str::random(6));
                     } while (Booking::where('reference', $reference)->exists());
 
-                    return Booking::create([
+                    $booking = Booking::create([
+                        'customer_id' => $customerId,
                         'reference' => $reference,
                         'name' => $data['name'],
                         'email' => $data['email'],
@@ -123,6 +143,14 @@ class BookingController extends Controller
                         'itinerary' => $itinerary['id'] ?? null,
                         'itinerary_title' => $itinerary['title'] ?? null,
                     ]);
+
+                    $booking->events()->create([
+                        'user_id' => $user?->id,
+                        'type' => 'booked',
+                        'note' => $isCustom ? 'Custom route: waiting for the desk to confirm it.' : 'Ready-made package: confirmed automatically.',
+                    ]);
+
+                    return $booking;
                 });
             });
         } catch (LockTimeoutException) {
