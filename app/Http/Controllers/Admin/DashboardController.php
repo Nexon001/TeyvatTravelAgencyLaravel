@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Inquiry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -45,6 +46,10 @@ class DashboardController extends Controller
         }
 
         return view('admin.dashboard', [
+            'totals' => DB::select('CALL sp_dashboard_totals()')[0],
+            'monthly' => array_reverse(DB::select('CALL sp_monthly_bookings()')),
+            'top' => DB::select('CALL sp_top_itineraries()'),
+            'customers' => DB::select('CALL sp_customer_list()'),
             'inquiries' => $query->latest()->latest('id')->paginate(self::INBOX_PAGE_SIZE)->withQueryString(),
             'inquiryTotal' => Inquiry::query()->count(),
             'openCount' => $open->count(),

@@ -287,89 +287,43 @@
           <div class="admin-stat-grid" data-count-up>
             <article class="admin-stat-card">
               <span class="admin-stat-card__label">Bookings</span>
-              <strong class="admin-stat-card__value">1,284</strong>
+              <strong class="admin-stat-card__value">{{ number_format($totals->total) }}</strong>
               <span class="admin-stat-card__hint">All bookings</span>
             </article>
             <article class="admin-stat-card">
               <span class="admin-stat-card__label">Confirmed</span>
-              <strong class="admin-stat-card__value">1,068</strong>
+              <strong class="admin-stat-card__value">{{ number_format($totals->confirmed) }}</strong>
               <span class="admin-stat-card__hint">Confirmed status</span>
             </article>
             <article class="admin-stat-card">
               <span class="admin-stat-card__label">Travelers</span>
-              <strong class="admin-stat-card__value">936</strong>
+              <strong class="admin-stat-card__value">{{ number_format($totals->travelers) }}</strong>
               <span class="admin-stat-card__hint">Registered accounts</span>
             </article>
             <article class="admin-stat-card">
               <span class="admin-stat-card__label">Itineraries</span>
-              <strong class="admin-stat-card__value">21</strong>
-              <span class="admin-stat-card__hint">Across seven nations</span>
+              <strong class="admin-stat-card__value">{{ number_format($totals->packages) }}</strong>
+              <span class="admin-stat-card__hint">Active packages</span>
             </article>
           </div>
 
           <div class="admin-home-charts">
             <section class="admin-chart-card">
               <h3 class="admin-chart-card__heading">Monthly bookings</h3>
-              <p class="admin-chart-card__caption">Booking counts · January to June</p>
-              <div class="admin-chart-bars" role="img" aria-label="Monthly bookings: January 42, February 61, March 54, April 78, May 69, June 92.">
-                <div class="admin-chart-column" aria-hidden="true">
-                  <span class="admin-chart-column__value">42</span>
-                  <span class="admin-chart-column__track"><span class="admin-chart-column__bar" style="--bar-height:46%"></span></span>
-                  <span class="admin-chart-column__month">Jan</span>
-                </div>
-                <div class="admin-chart-column" aria-hidden="true">
-                  <span class="admin-chart-column__value">61</span>
-                  <span class="admin-chart-column__track"><span class="admin-chart-column__bar" style="--bar-height:66%"></span></span>
-                  <span class="admin-chart-column__month">Feb</span>
-                </div>
-                <div class="admin-chart-column" aria-hidden="true">
-                  <span class="admin-chart-column__value">54</span>
-                  <span class="admin-chart-column__track"><span class="admin-chart-column__bar" style="--bar-height:59%"></span></span>
-                  <span class="admin-chart-column__month">Mar</span>
-                </div>
-                <div class="admin-chart-column" aria-hidden="true">
-                  <span class="admin-chart-column__value">78</span>
-                  <span class="admin-chart-column__track"><span class="admin-chart-column__bar" style="--bar-height:85%"></span></span>
-                  <span class="admin-chart-column__month">Apr</span>
-                </div>
-                <div class="admin-chart-column" aria-hidden="true">
-                  <span class="admin-chart-column__value">69</span>
-                  <span class="admin-chart-column__track"><span class="admin-chart-column__bar" style="--bar-height:75%"></span></span>
-                  <span class="admin-chart-column__month">May</span>
-                </div>
-                <div class="admin-chart-column" aria-hidden="true">
-                  <span class="admin-chart-column__value">92</span>
-                  <span class="admin-chart-column__track"><span class="admin-chart-column__bar" style="--bar-height:100%"></span></span>
-                  <span class="admin-chart-column__month">Jun</span>
-                </div>
-              </div>
+              @forelse ($monthly as $row)
+                <p>{{ $row->month }}: <strong>{{ $row->total }}</strong></p>
+              @empty
+                <p>No bookings yet.</p>
+              @endforelse
             </section>
 
             <section class="admin-chart-card">
               <h3 class="admin-chart-card__heading">Best-selling itineraries</h3>
-              <p class="admin-chart-card__caption">Booking counts by itinerary</p>
-              <ol class="admin-ranking">
-                <li>
-                  <div class="admin-ranking__heading"><span>The City of Freedom Expedition</span><strong>92</strong></div>
-                  <div class="admin-ranking__track"><span class="admin-ranking__bar" style="--rank-width:100%"></span></div>
-                </li>
-                <li>
-                  <div class="admin-ranking__heading"><span>The Harbor of Stone and Commerce</span><strong>78</strong></div>
-                  <div class="admin-ranking__track"><span class="admin-ranking__bar" style="--rank-width:85%"></span></div>
-                </li>
-                <li>
-                  <div class="admin-ranking__heading"><span>Five-Island Ferry Circuit</span><strong>64</strong></div>
-                  <div class="admin-ranking__track"><span class="admin-ranking__bar" style="--rank-width:70%"></span></div>
-                </li>
-                <li>
-                  <div class="admin-ranking__heading"><span>Festival Nights Package</span><strong>53</strong></div>
-                  <div class="admin-ranking__track"><span class="admin-ranking__bar" style="--rank-width:58%"></span></div>
-                </li>
-                <li>
-                  <div class="admin-ranking__heading"><span>Desert Caravan Expedition</span><strong>41</strong></div>
-                  <div class="admin-ranking__track"><span class="admin-ranking__bar" style="--rank-width:45%"></span></div>
-                </li>
-              </ol>
+              @forelse ($top as $row)
+                <p>{{ $row->title }}: <strong>{{ $row->total }}</strong></p>
+              @empty
+                <p>No bookings yet.</p>
+              @endforelse
             </section>
           </div>
         </section>
@@ -377,66 +331,14 @@
         {{-- Booking filters and table preview. --}}
         <section class="admin-panel" id="admin-panel-bookings" role="tabpanel" aria-labelledby="admin-tab-bookings" data-admin-panel="bookings" hidden>
         <h2 class="admin-panel__heading">Bookings</h2>
-        <p class="admin-panel__intro">Find a booking and review its status.</p>
-        <div class="admin-card">
-          <form class="admin-form-grid" data-admin-demo-form>
-            <label class="admin-field" for="booking-search">Booking reference or customer
-              <input id="booking-search" name="search" type="search" placeholder="e.g. TT-1042 or name">
-            </label>
-            <label class="admin-field" for="booking-status">Booking status
-              <select id="booking-status" name="status">
-                <option value="">All statuses</option>
-                <option value="pending">Pending</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-            </label>
-            <div class="admin-form-actions admin-field--wide">
-              <button class="admin-submit" type="submit">Filter bookings</button>
-              <p class="admin-form-status" role="status" aria-live="polite" data-admin-status hidden></p>
-            </div>
-          </form>
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead><tr><th>Reference</th><th>Customer</th><th>Stay</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody><tr><td class="admin-empty" colspan="5">Booking records are coming soon.</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-        </section>
+        <p><a class="admin-submit" href="{{ route('admin.bookings') }}">Open booking queue</a></p>
+      </section>
 
       {{-- Itinerary editor form. --}}
       <section class="admin-panel" id="admin-panel-itineraries" role="tabpanel" aria-labelledby="admin-tab-itineraries" data-admin-panel="itineraries" hidden>
         <h2 class="admin-panel__heading">Itineraries</h2>
-        <p class="admin-panel__intro">Draft a travel package with its destination and trip details.</p>
-        <form class="admin-card" data-admin-demo-form>
-          <div class="admin-form-grid">
-            <label class="admin-field" for="itinerary-title">Package name
-              <input id="itinerary-title" name="title" type="text" placeholder="A journey through Mondstadt" required>
-            </label>
-            <label class="admin-field" for="itinerary-nation">Destination
-              <select id="itinerary-nation" name="nation" required>
-                <option value="">Choose a nation</option>
-                <option>Mondstadt</option><option>Liyue</option><option>Inazuma</option>
-                <option>Sumeru</option><option>Fontaine</option><option>Natlan</option><option>Snezhnaya</option>
-              </select>
-            </label>
-            <label class="admin-field" for="itinerary-days">Number of days
-              <input id="itinerary-days" name="days" type="number" min="1" max="30" placeholder="5" required>
-            </label>
-            <label class="admin-field" for="itinerary-price">Starting price (₱ per person)
-              <input id="itinerary-price" name="price" type="number" min="0" step="100" placeholder="12500" required>
-            </label>
-            <label class="admin-field admin-field--wide" for="itinerary-description">Package description
-              <textarea id="itinerary-description" name="description" placeholder="Describe the trip highlights..." required></textarea>
-            </label>
-          </div>
-          <div class="admin-form-actions">
-            <button class="admin-submit" type="submit">Save itinerary</button>
-            <p class="admin-form-status" role="status" aria-live="polite" data-admin-status hidden></p>
-          </div>
-        </form>
-        </section>
+        <p><a class="admin-submit" href="{{ route('admin.packages') }}">Manage tour packages</a></p>
+      </section>
 
       {{-- Inquiry inbox and reply composer. --}}
       <section class="admin-panel" id="admin-panel-inquiries" role="tabpanel" aria-labelledby="admin-tab-inquiries" data-admin-panel="inquiries" hidden>
@@ -587,32 +489,15 @@
       {{-- Customer search and table preview. --}}
       <section class="admin-panel" id="admin-panel-customers" role="tabpanel" aria-labelledby="admin-tab-customers" data-admin-panel="customers" hidden>
         <h2 class="admin-panel__heading">Customers</h2>
-        <p class="admin-panel__intro">Find a registered account. Customer details are view-only.</p>
-        <div class="admin-card">
-          <form class="admin-form-grid" data-admin-demo-form>
-            <label class="admin-field" for="customer-search">Name or email
-              <input id="customer-search" name="search" type="search" placeholder="Search customers">
-            </label>
-            <label class="admin-field" for="customer-role">Account type
-              <select id="customer-role" name="role">
-                <option value="">All account types</option>
-                <option value="customer">Customer</option>
-                <option value="admin">Administrator</option>
-              </select>
-            </label>
-            <div class="admin-form-actions admin-field--wide">
-              <button class="admin-submit" type="submit">Search customers</button>
-              <p class="admin-form-status" role="status" aria-live="polite" data-admin-status hidden></p>
-            </div>
-          </form>
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead><tr><th>Name</th><th>Email</th><th>Account type</th><th>Joined</th></tr></thead>
-              <tbody><tr><td class="admin-empty" colspan="4">Customer records are coming soon.</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-        </section>
+        <table class="admin-table">
+          <tr><th>Name</th><th>Email</th><th>Bookings</th></tr>
+          @forelse ($customers as $c)
+            <tr><td>{{ $c->name }}</td><td>{{ $c->email }}</td><td>{{ $c->bookings }}</td></tr>
+          @empty
+            <tr><td colspan="3">No customers yet.</td></tr>
+          @endforelse
+        </table>
+      </section>
       </div>
     </div>
   </div>

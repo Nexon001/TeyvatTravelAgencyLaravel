@@ -6,6 +6,7 @@
     $versioned = fn (string $path) => asset($path).(file_exists(public_path($path)) ? '?v='.filemtime(public_path($path)) : '');
     $navItems = [
         ['account.dashboard', 'Overview', ['account.dashboard']],
+        ['account.packages', 'Packages and invoices', ['account.packages', 'account.passengers']],
         ['account.bookings', 'My bookings', ['account.bookings', 'account.bookings.show']],
         ['account.profile', 'Profile and password', ['account.profile']],
     ];
