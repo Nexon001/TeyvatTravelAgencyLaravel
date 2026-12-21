@@ -23,8 +23,14 @@
     <a class="btn btn-ghost-light btn-pill btn-sm bk-back" id="bk-back" href="{{ route('home') }}">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back
     </a>
+    <div class="bk-hero__eyebrow">Teyvat Travel <span aria-hidden="true">/</span> Reservations</div>
     <h1>Plan your stay</h1>
-    <p>Choose a nation and itinerary, then one of its departure dates and the number of travellers. A trip goes ahead once its minimum group is reached.</p>
+    <p>Explore destinations, choose a departure, and bring your journey together.</p>
+    <nav class="bk-progress" aria-label="Booking steps">
+      <a href="#bk-where" data-booking-step="1" aria-current="step"><span>01</span> Destination</a>
+      <a href="#bk-dates" data-booking-step="2"><span>02</span> Departure</a>
+      <a href="#details" data-booking-step="3"><span>03</span> Your details</a>
+    </nav>
   </div>
 </section>
 
@@ -47,16 +53,17 @@
     <div class="bk-steps bk-layout" id="bk-steps">
 
       {{-- 1. Nation + itinerary --}}
-      <section class="bk-card bk-where" aria-labelledby="bk-where-title">
+      <section class="bk-card bk-where" id="bk-where" aria-labelledby="bk-where-title">
         <div class="bk-card__head">
+          <span class="bk-section-label">01 <span>Destination</span></span>
           <h2 id="bk-where-title">Where to?</h2>
-          <p class="bk-note">Choose a nation</p>
+          <p class="bk-note">Choose a nation to explore its itineraries.</p>
         </div>
 
         <div class="bk-nation-grid" role="radiogroup" aria-labelledby="bk-where-title">
           @foreach ($nations as $slug => $n)
             <label class="bk-nation">
-              <input type="radio" name="nation" value="{{ $slug }}" data-name="{{ $n['name'] }}" @checked($preselect['nation'] === $slug)>
+              <input type="radio" name="nation" value="{{ $slug }}" data-name="{{ $n['name'] }}" data-image="{{ asset('images/nations/'.$slug.'-hero.jpg') }}" @checked($preselect['nation'] === $slug)>
               <span class="bk-nation__body">
                 <img src="{{ asset('images/nations/'.$slug.'-hero.jpg') }}" alt="" loading="lazy">
                 <strong>{{ $n['name'] }}</strong>
@@ -109,6 +116,7 @@
       {{-- 2. Dates: the departures of a package, or a start date and length for a custom route --}}
       <section class="bk-card bk-length" id="bk-dates" aria-labelledby="bk-length-title">
         <div class="bk-card__head">
+          <span class="bk-section-label">02 <span>Departure</span></span>
           <h2 id="bk-length-title">When do you want to go?</h2>
           <p class="bk-note" id="bk-dates-note">Pick an itinerary first</p>
         </div>
@@ -140,6 +148,12 @@
         <aside class="bk-side">
           {{-- 3. Trip summary --}}
           <section class="bk-card bk-summary" aria-labelledby="bk-sum-title">
+            <div class="bk-summary__visual">
+              <img id="sum-image" src="{{ asset('images/nations/liyue-hero.jpg') }}" alt="" loading="lazy">
+              <span id="sum-image-label">Your destination</span>
+            </div>
+            <div class="bk-summary__body">
+            <span class="bk-section-label">Live summary</span>
             <h2 id="bk-sum-title">Your trip</h2>
             <p class="bk-sum-length" id="sum-length">Choose an itinerary</p>
             <span class="bk-badge bk-badge--idle" id="sum-badge">Choose a date</span>
@@ -161,11 +175,14 @@
               <div class="bk-sum-total"><dt>Total</dt><dd id="sum-total">&mdash;</dd></div>
             </dl>
             <div class="bk-sum-msg" id="sum-msg" role="status" aria-live="polite"></div>
+            </div>
           </section>
 
           {{-- 5. Details --}}
           <section class="bk-card bk-details" id="details" aria-labelledby="bk-details-title">
+            <span class="bk-section-label">03 <span>Your details</span></span>
             <h2 id="bk-details-title">Your details</h2>
+            <p class="bk-note">Add your contact information so we can send your booking confirmation.</p>
             <div class="bk-fields">
               {{-- Honeypot: people never see this; bots fill it in and are turned away. --}}
               <div class="contact-hp" aria-hidden="true">

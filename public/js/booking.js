@@ -14,6 +14,7 @@
 
   var form = document.getElementById('bk-form');
   var submitBtn = document.getElementById('bk-submit');
+  var defaultPreview = document.getElementById('sum-image').getAttribute('src');
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   function $(id) { return document.getElementById(id); }
@@ -194,6 +195,17 @@
     }
 
     var hasTrip = !!state.itinerary;
+    var step = !hasTrip ? 1 : (!inDate ? 2 : 3);
+    all('[data-booking-step]').forEach(function (link) {
+      var number = Number(link.getAttribute('data-booking-step'));
+      link.classList.toggle('is-complete', number < step);
+      if (number === step) link.setAttribute('aria-current', 'step');
+      else link.removeAttribute('aria-current');
+    });
+    var nation = selectedRadio('nation');
+    var preview = nation ? nation.getAttribute('data-image') : defaultPreview;
+    if ($('sum-image').getAttribute('src') !== preview) $('sum-image').setAttribute('src', preview);
+    $('sum-image-label').textContent = state.nationName || 'Your destination';
     var trav = $('bk-trav-count');
     trav.disabled = !hasTrip || (!custom && !d);
     all('[data-for="travelers"]').forEach(function (b) { b.disabled = trav.disabled; });
