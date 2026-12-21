@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Booking;
 use App\Models\Inquiry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -14,10 +15,15 @@ use Illuminate\Support\Str;
  */
 class InboxFilterRequest extends FormRequest
 {
-    public const TABS = ['home', 'bookings', 'itineraries', 'inquiries', 'customers'];
+    public const TABS = ['home', 'bookings', 'departures', 'itineraries', 'inquiries', 'customers', 'payments', 'revenue'];
 
     /** The values the status dropdown can send. "open" and "overdue" are computed, the rest are real statuses. */
     public const STATUS_FILTERS = ['open', 'overdue', ...Inquiry::STATUSES];
+
+    /** '' (nothing chosen) shows every booking that is more than an unconfirmed email. */
+    public const BOOKING_STATUS_FILTERS = ['attention', 'all', ...Booking::STATUSES];
+
+    public const DEPARTURE_FILTERS = ['upcoming', 'attention', 'closed', 'cancelled', 'past'];
 
     public function authorize(): bool
     {
@@ -44,6 +50,43 @@ class InboxFilterRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array{bq: string, bstatus: string, bnation: string, bitinerary: string, bfrom: string, bto: string}
+     */
+    public function bookingFilters(): array
+    {
+        $status = $this->text('bstatus', 30);
+
+        return [
+            'bq' => $this->text('bq', 100),
+            'bstatus' => in_array($status, self::BOOKING_STATUS_FILTERS, true) ? $status : '',
+            'bnation' => $this->text('bnation', 80),
+            'bitinerary' => $this->text('bitinerary', 80),
+            'bfrom' => $this->dateFilter('bfrom'),
+            'bto' => $this->dateFilter('bto'),
+        ];
+    }
+
+    /**
+     * @return array{dfilter: string, ditinerary: string}
+     */
+    public function departureFilters(): array
+    {
+        $filter = $this->text('dfilter', 20);
+
+        return [
+            'dfilter' => in_array($filter, self::DEPARTURE_FILTERS, true) ? $filter : 'upcoming',
+            'ditinerary' => $this->text('ditinerary', 80),
+        ];
+    }
+
+    public function paymentFilter(): string
+    {
+        $filter = $this->text('pstatus', 20);
+
+        return in_array($filter, ['paid', 'unpaid'], true) ? $filter : '';
+    }
+
     /** Which tab the page opens on: the one asked for in the address, the inquiries after a filter or a reply, else home. */
     public function activeTab(): string
     {
@@ -51,6 +94,14 @@ class InboxFilterRequest extends FormRequest
 
         if (in_array($tab, self::TABS, true)) {
             return $tab;
+        }
+
+        if ($this->hasAny(['bq', 'bstatus', 'bnation', 'bitinerary', 'bfrom', 'bto', 'bookings_page'])) {
+            return 'bookings';
+        }
+
+        if ($this->hasAny(['dfilter', 'ditinerary']) || $this->old('departure_form') !== null) {
+            return 'departures';
         }
 
         $touchedInbox = $this->hasAny(['q', 'status', 'subject', 'page'])
@@ -66,5 +117,16 @@ class InboxFilterRequest extends FormRequest
         $value = $this->query($key);
 
         return is_string($value) ? Str::limit(trim($value), $max, '') : '';
+    }
+
+    private function dateFilter(string $key): string
+    {
+        $date = $this->text($key, 10);
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts)
+            || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            return '';
+        }
+
+        return $date;
     }
 }

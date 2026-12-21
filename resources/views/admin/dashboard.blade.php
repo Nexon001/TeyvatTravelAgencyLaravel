@@ -12,6 +12,8 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="{{ $versioned('css/auth.css') }}">
 <link rel="stylesheet" href="{{ $versioned('css/admin.css') }}">
+<link rel="stylesheet" href="{{ $versioned('css/dashboard-polish.css') }}">
+<link rel="stylesheet" href="{{ $versioned('css/payment-ui.css') }}">
 @endpush
 
 @section('content')
@@ -27,11 +29,18 @@
         <p class="admin-sidebar__label">WORKSPACE</p>
         <div class="admin-tabs" role="tablist" aria-label="Admin sections" aria-orientation="vertical">
           <button class="admin-tab" id="admin-tab-home" type="button" role="tab" aria-controls="admin-panel-home" aria-selected="true" tabindex="0" data-admin-tab="home">Home</button>
-          <button class="admin-tab" id="admin-tab-bookings" type="button" role="tab" aria-controls="admin-panel-bookings" aria-selected="false" tabindex="-1" data-admin-tab="bookings">Bookings</button>
+          <button class="admin-tab" id="admin-tab-bookings" type="button" role="tab" aria-controls="admin-panel-bookings" aria-selected="false" tabindex="-1" data-admin-tab="bookings">Bookings
+            @if ($bookingsNeedingDecision > 0)<span class="admin-tab__badge">{{ $bookingsNeedingDecision }}</span>@endif
+          </button>
+          <button class="admin-tab" id="admin-tab-departures" type="button" role="tab" aria-controls="admin-panel-departures" aria-selected="false" tabindex="-1" data-admin-tab="departures">Departures
+            @if ($departuresNeedingDecision > 0)<span class="admin-tab__badge">{{ $departuresNeedingDecision }}</span>@endif
+          </button>
           <button class="admin-tab" id="admin-tab-itineraries" type="button" role="tab" aria-controls="admin-panel-itineraries" aria-selected="false" tabindex="-1" data-admin-tab="itineraries">Itineraries</button>
           <button class="admin-tab" id="admin-tab-inquiries" type="button" role="tab" aria-controls="admin-panel-inquiries" aria-selected="false" tabindex="-1" data-admin-tab="inquiries">Inquiries
             @if ($openCount > 0)<span class="admin-tab__badge{{ $overdueCount > 0 ? ' admin-tab__badge--overdue' : '' }}" aria-label="{{ $openCount }} unanswered{{ $overdueCount > 0 ? ', '.$overdueCount.' overdue' : '' }}">{{ $openCount }}</span>@endif</button>
           <button class="admin-tab" id="admin-tab-customers" type="button" role="tab" aria-controls="admin-panel-customers" aria-selected="false" tabindex="-1" data-admin-tab="customers">Customers</button>
+          <button class="admin-tab" id="admin-tab-payments" type="button" role="tab" aria-controls="admin-panel-payments" aria-selected="false" tabindex="-1" data-admin-tab="payments">Payments</button>
+          <button class="admin-tab" id="admin-tab-revenue" type="button" role="tab" aria-controls="admin-panel-revenue" aria-selected="false" tabindex="-1" data-admin-tab="revenue">Revenue</button>
         </div>
         <p class="admin-sidebar__note">Travel operations overview.</p>
       </aside>
@@ -70,19 +79,81 @@
               </article>
             @endforeach
           </div>
+          <div class="admin-home-charts">
+            <section class="admin-chart-card admin-revenue-overview">
+              @php
+                $revenueMax = max([0, ...array_column($monthlyRevenue, 'amount')]) / 100;
+                $roughStep = max(1, $revenueMax / 3);
+                $magnitude = 10 ** floor(log10($roughStep));
+                $step = collect([1, 2, 5, 10])->first(fn ($n) => $n * $magnitude >= $roughStep) * $magnitude;
+                $chartMax = $step * 3;
+                $compactPeso = fn ($value) => '₱'.($value >= 1000000 ? number_format($value / 1000000, 1).'m' : ($value >= 1000 ? number_format($value / 1000, 1).'k' : number_format($value, 0)));
+                $revenueAria = collect($monthlyRevenue)->map(fn ($month) => $month['label'].' ₱'.number_format($month['amount'] / 100, 2))->implode(', ');
+              @endphp
+              <div class="revenue-chart-heading">
+                <div>
+                  <span class="revenue-chart-eyebrow">Collections</span>
+                  <h3 class="admin-chart-card__heading">Revenue overview</h3>
+                  <p class="admin-chart-card__caption">Real and school demo payments over the last six months</p>
+                </div>
+                <div class="revenue-chart-total">
+                  <span>6-month total · incl. demo</span>
+                  <strong>&#8369;{{ number_format(array_sum(array_column($monthlyRevenue, 'amount')) / 100, 2) }}</strong>
+                </div>
+              </div>
+              <p class="admin-chart-card__caption">Real: ₱{{ number_format(array_sum(array_column($monthlyRevenue, 'realAmount')) / 100, 2) }} · Demo: ₱{{ number_format(array_sum(array_column($monthlyRevenue, 'demoAmount')) / 100, 2) }}</p>
+              <div class="revenue-chart" role="img" aria-label="Monthly revenue: {{ $revenueAria }}.">
+                <div class="revenue-plot" aria-hidden="true">
+                  <div class="revenue-axis">
+                    @foreach ([3, 2, 1, 0] as $tick)
+                      <span style="--tick:{{ (3 - $tick) * 100 / 3 }}%">{{ $compactPeso($tick * $step) }}</span>
+                    @endforeach
+                  </div>
+                  <div class="revenue-graph">
+                    @foreach ($monthlyRevenue as $month)
+                      <div class="revenue-bar-slot" title="{{ $month['label'] }} · ₱{{ number_format($month['amount'] / 100, 2) }}">
+                        <span class="revenue-bar" style="--bar-height:{{ round(($month['amount'] / 100) / $chartMax * 100, 2) }}%"></span>
+                      </div>
+                    @endforeach
+                  </div>
+                </div>
+                <div class="revenue-months" aria-hidden="true">
+                  @foreach ($monthlyRevenue as $month)
+                    <div><span>{{ substr($month['label'], 0, 3) }}</span><small>{{ $compactPeso($month['amount'] / 100) }}</small></div>
+                  @endforeach
+                </div>
+              </div>
+              <p class="revenue-chart-link"><a href="{{ route('admin.dashboard', ['tab' => 'revenue']) }}">View revenue details <span aria-hidden="true">→</span></a></p>
+            </section>
+          </div>
 
           <div class="admin-home-charts">
             <section class="admin-chart-card">
               <h3 class="admin-chart-card__heading">Monthly bookings</h3>
               <p class="admin-chart-card__caption">Bookings received · {{ collect($monthly)->first()['label'] }} to {{ collect($monthly)->last()['label'] }}</p>
-              <div class="admin-chart-bars" role="img" aria-label="Monthly bookings: {{ $monthlyAria }}.">
-                @foreach ($monthly as $month)
-                  <div class="admin-chart-column" aria-hidden="true">
-                    <span class="admin-chart-column__value">{{ $month['count'] }}</span>
-                    <span class="admin-chart-column__track"><span class="admin-chart-column__bar" style="--bar-height:{{ $month['percent'] }}%"></span></span>
-                    <span class="admin-chart-column__month">{{ $month['label'] }}</span>
+              @php
+                $bookingStep = max(1, (int) ceil(max([0, ...array_column($monthly, 'count')]) / 3));
+              @endphp
+              <div class="revenue-chart booking-chart" role="img" aria-label="Monthly bookings: {{ $monthlyAria }}.">
+                <div class="revenue-plot" aria-hidden="true">
+                  <div class="revenue-axis">
+                    @foreach ([3, 2, 1, 0] as $tick)
+                      <span style="--tick:{{ (3 - $tick) * 100 / 3 }}%">{{ $tick * $bookingStep }}</span>
+                    @endforeach
                   </div>
-                @endforeach
+                  <div class="revenue-graph">
+                    @foreach ($monthly as $month)
+                      <div class="revenue-bar-slot" title="{{ $month['label'] }} · {{ $month['count'] }} bookings">
+                        <span class="revenue-bar" style="--bar-height:{{ $month['count'] / (3 * $bookingStep) * 100 }}%"></span>
+                      </div>
+                    @endforeach
+                  </div>
+                </div>
+                <div class="revenue-months" aria-hidden="true">
+                  @foreach ($monthly as $month)
+                    <div><span>{{ $month['label'] }}</span><small>{{ $month['count'] }}</small></div>
+                  @endforeach
+                </div>
               </div>
             </section>
 
@@ -103,69 +174,10 @@
           </div>
         </section>
 
-        {{-- Booking filters and table preview. --}}
-        <section class="admin-panel" id="admin-panel-bookings" role="tabpanel" aria-labelledby="admin-tab-bookings" data-admin-panel="bookings" hidden>
-        <h2 class="admin-panel__heading">Bookings</h2>
-        <p class="admin-panel__intro">Find a booking and review its status.</p>
-        <div class="admin-card">
-          <form class="admin-form-grid" data-admin-demo-form>
-            <label class="admin-field" for="booking-search">Booking reference or customer
-              <input id="booking-search" name="search" type="search" placeholder="e.g. TT-1042 or name">
-            </label>
-            <label class="admin-field" for="booking-status">Booking status
-              <select id="booking-status" name="status">
-                <option value="">All statuses</option>
-                <option value="pending">Pending</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-            </label>
-            <div class="admin-form-actions admin-field--wide">
-              <button class="admin-submit" type="submit">Filter bookings</button>
-              <p class="admin-form-status" role="status" aria-live="polite" data-admin-status hidden></p>
-            </div>
-          </form>
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead><tr><th>Reference</th><th>Customer</th><th>Stay</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody><tr><td class="admin-empty" colspan="5">Booking records are coming soon.</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-        </section>
-
-      {{-- Itinerary editor form. --}}
-      <section class="admin-panel" id="admin-panel-itineraries" role="tabpanel" aria-labelledby="admin-tab-itineraries" data-admin-panel="itineraries" hidden>
-        <h2 class="admin-panel__heading">Itineraries</h2>
-        <p class="admin-panel__intro">Draft a travel package with its destination and trip details.</p>
-        <form class="admin-card" data-admin-demo-form>
-          <div class="admin-form-grid">
-            <label class="admin-field" for="itinerary-title">Package name
-              <input id="itinerary-title" name="title" type="text" placeholder="A journey through Mondstadt" required>
-            </label>
-            <label class="admin-field" for="itinerary-nation">Destination
-              <select id="itinerary-nation" name="nation" required>
-                <option value="">Choose a nation</option>
-                <option>Mondstadt</option><option>Liyue</option><option>Inazuma</option>
-                <option>Sumeru</option><option>Fontaine</option><option>Natlan</option><option>Snezhnaya</option>
-              </select>
-            </label>
-            <label class="admin-field" for="itinerary-days">Number of days
-              <input id="itinerary-days" name="days" type="number" min="1" max="30" placeholder="5" required>
-            </label>
-            <label class="admin-field" for="itinerary-price">Starting price (₱ per person)
-              <input id="itinerary-price" name="price" type="number" min="0" step="100" placeholder="12500" required>
-            </label>
-            <label class="admin-field admin-field--wide" for="itinerary-description">Package description
-              <textarea id="itinerary-description" name="description" placeholder="Describe the trip highlights..." required></textarea>
-            </label>
-          </div>
-          <div class="admin-form-actions">
-            <button class="admin-submit" type="submit">Save itinerary</button>
-            <p class="admin-form-status" role="status" aria-live="polite" data-admin-status hidden></p>
-          </div>
-        </form>
-        </section>
+        {{-- The Director's work areas. Each is a partial; the one-booking, one-departure and itinerary-form pages are in resources/views/admin/. --}}
+        @include('admin.partials.bookings')
+        @include('admin.partials.departures')
+        @include('admin.partials.itineraries')
 
       {{-- Inquiry inbox and reply composer. --}}
       <section class="admin-panel" id="admin-panel-inquiries" role="tabpanel" aria-labelledby="admin-tab-inquiries" data-admin-panel="inquiries" hidden>
@@ -309,39 +321,64 @@
         </div>
         </section>
 
-      {{-- Customer search and table preview. --}}
+      {{-- Registered accounts and their booking history. --}}
       <section class="admin-panel" id="admin-panel-customers" role="tabpanel" aria-labelledby="admin-tab-customers" data-admin-panel="customers" hidden>
         <h2 class="admin-panel__heading">Customers</h2>
-        <p class="admin-panel__intro">Find a registered account. Customer details are view-only.</p>
+        <p class="admin-panel__intro">Find a registered account and update customer contact details.</p>
+        @if (session('customer_status'))
+          <p class="admin-inbox__flash admin-inbox__flash--ok" role="status">{{ session('customer_status') }}</p>
+        @endif
         <div class="admin-card">
-          <form class="admin-form-grid" data-admin-demo-form>
+          <form class="admin-form-grid" method="GET" action="{{ route('admin.dashboard') }}">
+            <input type="hidden" name="tab" value="customers">
             <label class="admin-field" for="customer-search">Name or email
-              <input id="customer-search" name="search" type="search" placeholder="Search customers">
+              <input id="customer-search" name="csearch" type="search" maxlength="100" value="{{ $customerSearch }}" placeholder="Search customers">
             </label>
             <label class="admin-field" for="customer-role">Account type
-              <select id="customer-role" name="role">
+              <select id="customer-role" name="crole">
                 <option value="">All account types</option>
-                <option value="customer">Customer</option>
-                <option value="admin">Administrator</option>
+                <option value="customer" @selected($customerRole === 'customer')>Customer</option>
+                <option value="admin" @selected($customerRole === 'admin')>Administrator</option>
               </select>
             </label>
             <div class="admin-form-actions admin-field--wide">
               <button class="admin-submit" type="submit">Search customers</button>
-              <p class="admin-form-status" role="status" aria-live="polite" data-admin-status hidden></p>
+              <a href="{{ route('admin.dashboard', ['tab' => 'customers']) }}">Clear</a>
             </div>
           </form>
           <div class="admin-table-wrap">
             <table class="admin-table">
-              <thead><tr><th>Name</th><th>Email</th><th>Account type</th><th>Joined</th></tr></thead>
-              <tbody><tr><td class="admin-empty" colspan="4">Customer records are coming soon.</td></tr></tbody>
+              <thead><tr><th>Name</th><th>Email</th><th>Account type</th><th>Joined</th><th>Bookings</th><th>Profile</th></tr></thead>
+              <tbody>
+                @forelse ($customers as $customer)
+                  <tr>
+                    <td>{{ $customer->name }}</td><td>{{ $customer->email }}</td>
+                    <td>{{ ucfirst($customer->role) }}</td><td>{{ $customer->created_at->format('M j, Y') }}</td>
+                    <td><a href="{{ route('admin.dashboard', ['tab' => 'bookings', 'bq' => $customer->email, 'bstatus' => 'all']) }}">{{ $customer->bookings_count }}</a></td>
+                    <td>@if ($customer->role === \App\Models\User::ROLE_CUSTOMER)<a href="{{ route('admin.customers.profile', $customer) }}">Edit contact</a>@else &mdash; @endif</td>
+                  </tr>
+                @empty
+                  <tr><td class="admin-empty" colspan="6">No accounts match these filters.</td></tr>
+                @endforelse
+              </tbody>
             </table>
           </div>
+          @if ($customers->hasPages())
+            <nav class="admin-pager" aria-label="Customer pages">
+              @if ($customers->previousPageUrl()) <a href="{{ $customers->previousPageUrl() }}">Previous</a> @endif
+              <span>Page {{ $customers->currentPage() }} of {{ $customers->lastPage() }}</span>
+              @if ($customers->nextPageUrl()) <a href="{{ $customers->nextPageUrl() }}">Next</a> @endif
+            </nav>
+          @endif
         </div>
         </section>
+        @include('admin.partials.payments')
+        @include('admin.partials.revenue')
       </div>
     </div>
   </div>
 </section>
 
 <script src="{{ $versioned('js/admin.js') }}" defer></script>
+<script src="{{ $versioned('js/payment-ui.js') }}" defer></script>
 @endsection

@@ -8,7 +8,7 @@
 
 {{-- HERO --}}
 @php
-    // Hero stats are computed from resources/data/nations.php, so they update themselves when data changes.
+    // Hero stats are computed from the itineraries in the database, so they update themselves when the Director edits them.
     $allTrips = collect($nations)->flatMap(fn ($n) => $n['itineraries']);
     $minDays  = $allTrips->min('days');
     $maxDays  = $allTrips->max('days');
@@ -27,7 +27,7 @@
         <ul class="hero-stats" data-count-up>
             <li><strong>{{ count($nations) }}</strong><span>Nations to explore</span></li>
             <li><strong>{{ $allTrips->count() }}</strong><span>Curated itineraries</span></li>
-            <li><strong>{{ $minDays === $maxDays ? $minDays : $minDays.'–'.$maxDays }}</strong><span>Days per journey</span></li>
+            <li><strong>{{ $allTrips->isEmpty() ? '—' : ($minDays === $maxDays ? $minDays : $minDays.'–'.$maxDays) }}</strong><span>Days per journey</span></li>
         </ul>
     </div>
 </section>
@@ -75,6 +75,8 @@
         </div>
         <div class="trip-scroller">
             @foreach ($nations as $slug => $n)
+                {{-- A nation whose itineraries are all switched off has nothing to feature. --}}
+                @continue(empty($n['itineraries']))
                 @php $featured = array_merge($n['itineraries'][0], ['image' => 'images/nations/'.$slug.'-hero.jpg']); @endphp
                 @include('partials.trip-card', ['it' => $featured, 'n' => $n, 'slug' => $slug, 'order' => $loop->index, 'uid' => $slug.'-featured', 'variant' => 'home'])
             @endforeach
@@ -175,7 +177,7 @@
         <div>
             <span class="eyebrow">Meet the Director</span>
             <h2>The person behind every itinerary</h2>
-            <p>The Director founded Teyvat Travel Services after years of independent travel across all seven nations, and remains personally involved in every itinerary the agency sells. Reachable directly through the booking desk, the Director reviews each traveller's route before it's confirmed — a habit the agency has never automated away, even as the booking system itself has moved online.</p>
+        <p>The Director founded Teyvat Travel Services after years of independent travel across all seven nations and remains personally involved in the agency's itineraries. The Director reviews custom routes and bookings on nearly full departures through the booking desk.</p>
             <blockquote class="pull-quote">“A good itinerary isn't a list of places. It's a route someone already trusts, handed to someone who doesn't know it yet.”</blockquote>
             <ul class="detail-list quick-facts">
                 <li><svg class="icon"><use href="#i-pin"/></svg><span><strong>Based in:</strong> Mondstadt, with partner desks across all seven nations.</span></li>

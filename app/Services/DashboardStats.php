@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\Itinerary;
+use App\Models\Payment;
 use App\Models\User;
 use App\Support\BusinessDate;
 
@@ -21,8 +23,22 @@ class DashboardStats
             'bookings' => Booking::query()->active()->count(),
             'confirmed' => Booking::query()->where('status', Booking::STATUS_CONFIRMED)->count(),
             'travelers' => User::query()->where('role', User::ROLE_CUSTOMER)->count(),
-            'itineraries' => (int) collect($this->catalog->all())->sum(fn (array $nation) => count($nation['itineraries'])),
-            'nations' => count($this->catalog->all()),
+            'itineraries' => Itinerary::query()->active()->count(),
+            'nations' => count($this->catalog->slugs()),
+        ];
+    }
+
+    /** Gross collections in centavos. Test transactions are excluded from revenue. */
+    public function paymentTotals(): array
+    {
+        $revenue = (int) round(Payment::query()->where('payment_status', 'paid')->whereIn('mode', ['live', ...Booking::MANUAL_PAYMENT_MODES])->whereNotNull('payment_date')->sum('amount') * 100);
+        $demo = (int) round(Payment::query()->where('payment_status', 'simulated')->where('mode', 'demo')->whereNotNull('payment_date')->sum('amount') * 100);
+
+        return [
+            'revenue' => $revenue,
+            'demoRevenue' => $demo,
+            'displayRevenue' => $revenue + $demo,
+            'testPayments' => (int) round(Payment::query()->where('payment_status', 'paid')->where('mode', 'test')->whereNotNull('payment_date')->sum('amount') * 100),
         ];
     }
 
@@ -49,6 +65,28 @@ class DashboardStats
         }
 
         return $this->withPercent($series);
+    }
+
+    /** Gross real and simulated collections in centavos, grouped by agency month. */
+    public function monthlyRevenue(int $months = 6): array
+    {
+        $first = BusinessDate::today()->startOfMonth()->subMonths($months - 1);
+        $totals = Payment::query()->where(function ($query) {
+            $query->where(fn ($q) => $q->where('payment_status', 'paid')->whereIn('mode', ['live', ...Booking::MANUAL_PAYMENT_MODES]))
+                ->orWhere(fn ($q) => $q->where('payment_status', 'simulated')->where('mode', 'demo'));
+        })->where('payment_date', '>=', $first->utc())->get(['payment_date', 'amount', 'mode'])
+            ->groupBy(fn (Payment $payment) => $payment->payment_date->copy()->timezone(BusinessDate::zone())->format('Y-m'));
+
+        $series = [];
+        for ($i = 0; $i < $months; $i++) {
+            $month = $first->addMonths($i);
+            $rows = $totals->get($month->format('Y-m'), collect());
+            $demo = $rows->where('mode', 'demo')->sum(fn (Payment $payment) => $payment->amountInCentavos());
+            $real = $rows->where('mode', '!=', 'demo')->sum(fn (Payment $payment) => $payment->amountInCentavos());
+            $series[] = ['label' => $month->format('M Y'), 'amount' => $real + $demo, 'realAmount' => $real, 'demoAmount' => $demo];
+        }
+
+        return $series;
     }
 
     /**

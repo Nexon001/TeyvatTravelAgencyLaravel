@@ -30,7 +30,7 @@ class SendTestMail extends Command
 
         try {
             Mail::raw(
-                "This is a test email from ".config('app.name').".\n\nIf you can read it, the email settings work.",
+                'This is a test email from '.config('app.name').".\n\nIf you can read it, the email settings work.",
                 fn ($message) => $message->to($email)->subject('Test email from '.config('app.name')),
             );
         } catch (Throwable $e) {

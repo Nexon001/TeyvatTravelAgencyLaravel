@@ -48,6 +48,14 @@
     var len = current.thumbs.length;
     current.index = (current.index + delta + len) % len;
     showSlide();
+    var image = lightboxes[current.key].querySelector('.lightbox-image');
+    if (image.animate && (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      image.animate(
+        [{ opacity: 0.55, transform: 'translateX(' + (delta > 0 ? '6px' : '-6px') + ')' },
+          { opacity: 1, transform: 'translateX(0)' }],
+        { duration: 200, easing: 'ease-out' }
+      );
+    }
   }
 
   document.querySelectorAll('.gallery').forEach(function (gallery) {

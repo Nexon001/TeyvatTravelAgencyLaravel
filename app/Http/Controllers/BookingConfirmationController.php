@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\BookingDeskNoticeMail;
 use App\Models\Booking;
+use App\Services\BookingNotifier;
 use App\Services\NationCatalog;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
+use Throwable;
 
 /**
  * The page the emailed link opens. Opening the link only shows the booking; the button on it confirms.
@@ -23,7 +27,19 @@ class BookingConfirmationController extends Controller
 
     public function store(Booking $booking): View
     {
-        $booking->confirmByEmail();
+        if ($booking->confirmByEmail()) {
+            if ($booking->status === Booking::STATUS_CONFIRMED) {
+                app(BookingNotifier::class)->tell($booking, 'auto_confirmed');
+
+                return $this->page($booking);
+            }
+            // The Director's desk is told there is a booking to confirm.
+            try {
+                Mail::to(config('agency.desk_email'))->send(new BookingDeskNoticeMail($booking, 'New booking to confirm'));
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
 
         return $this->page($booking);
     }

@@ -1,16 +1,15 @@
 @extends('layouts.app')
 
 @section('title', 'Book your stay')
-@section('description', 'Choose a 2 to 6 day stay (or a custom length) and pick your dates on the live availability calendar.')
+@section('description', 'Choose an itinerary, pick one of its departure dates, and book your seats for your group.')
 @section('body-class', 'chapter-profile')
 
 @php
     // Same cache-busting idea as the layout's $jsUrl (that closure isn't visible inside child sections).
     $versioned = fn (string $path) => asset($path).(file_exists(public_path($path)) ? '?v='.filemtime(public_path($path)) : '');
     $minDays = (int) config('booking.min_days');
-    $maxPackage = (int) config('booking.max_package_days');
     $maxCustom = (int) config('booking.max_custom_days');
-    $nightsLabel = fn (int $days) => ($days - 1).' '.(($days - 1) === 1 ? 'night' : 'nights');
+    $maxTravelers = (int) config('booking.max_travelers_per_booking');
 @endphp
 
 @push('head')
@@ -25,7 +24,7 @@
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back
     </a>
     <h1>Plan your stay</h1>
-    <p>Choose a nation and itinerary, then your dates. Orange days have one or two slots left while red days are fully booked.</p>
+    <p>Choose a nation and itinerary, then one of its departure dates and the number of travellers. A trip goes ahead once its minimum group is reached.</p>
   </div>
 </section>
 
@@ -39,6 +38,9 @@
 
   <form class="bk-form" id="bk-form" action="{{ route('booking.store') }}" method="POST">
     @csrf
+    {{-- Filled in by booking.js: a package sends departure_id, a custom route sends check_in and days. --}}
+    <input type="hidden" name="departure_id" id="bk-departure-id">
+    <input type="hidden" name="travelers" id="bk-travelers" value="1">
     <input type="hidden" name="check_in" id="bk-check-in">
     <input type="hidden" name="days" id="bk-days">
 
@@ -70,9 +72,9 @@
 
           @foreach ($nations as $slug => $n)
             <div class="bk-trip-group" data-nation="{{ $slug }}" role="radiogroup" aria-label="{{ $n['name'] }} itineraries" hidden>
-              @foreach ($n['itineraries'] as $i => $it)
+              @foreach ($n['itineraries'] as $it)
                 <label class="bk-trip">
-                  <input type="radio" name="itinerary" value="{{ $slug }}-{{ $i }}" data-nation="{{ $slug }}" data-days="{{ $it['days'] }}" data-title="{{ $it['title'] }}" @checked($preselect['itinerary'] === $slug.'-'.$i)>
+                  <input type="radio" name="itinerary" value="{{ $it['id'] }}" data-nation="{{ $slug }}" data-days="{{ $it['days'] }}" data-title="{{ $it['title'] }}" data-price="{{ $it['price'] }}" @checked($preselect['itinerary'] === $it['id'])>
                   <span class="bk-trip__body">
                     <img src="{{ asset($it['image']) }}" alt="" loading="lazy">
                     <span class="bk-trip__text">
@@ -95,7 +97,7 @@
               <span class="bk-trip__icon" aria-hidden="true"><svg class="icon"><use href="#i-compass"/></svg></span>
               <span class="bk-trip__text">
                 <strong>Custom route</strong>
-                <small>Our desk plans it with you. Pick your own stay length.</small>
+                <small>Our desk plans it with you. Pick your own start date and length.</small>
               </span>
             </span>
           </label>
@@ -104,91 +106,59 @@
 
       <div class="bk-flow">
 
-      {{-- 2. Stay length --}}
-      <section class="bk-card bk-length" aria-labelledby="bk-length-title">
+      {{-- 2. Dates: the departures of a package, or a start date and length for a custom route --}}
+      <section class="bk-card bk-length" id="bk-dates" aria-labelledby="bk-length-title">
         <div class="bk-card__head">
-          <h2 id="bk-length-title">How long will you stay?</h2>
-          <p class="bk-note" id="bk-length-note" data-default="Packages: {{ $minDays }} to {{ $maxPackage }} days">Packages: {{ $minDays }} to {{ $maxPackage }} days</p>
+          <h2 id="bk-length-title">When do you want to go?</h2>
+          <p class="bk-note" id="bk-dates-note">Pick an itinerary first</p>
         </div>
 
-        <div class="bk-stay-grid" role="radiogroup" aria-labelledby="bk-length-title">
-          @foreach (range($minDays, $maxPackage) as $days)
-            <label class="bk-opt">
-              <input type="radio" name="stay" value="{{ $days }}" @checked($days === 3)>
-              <span class="bk-opt__body">
-                <strong>{{ $days }} days</strong>
-                <span>{{ $nightsLabel($days) }}</span>
-              </span>
-            </label>
-          @endforeach
-          @if ($maxCustom > $maxPackage)
-            <label class="bk-opt">
-              <input type="radio" name="stay" value="custom">
-              <span class="bk-opt__body">
-                <strong>Custom</strong>
-                <span>A little longer</span>
-              </span>
-            </label>
-          @endif
+        <p class="bk-where-empty" id="bk-dates-empty">Choose an itinerary to see its departure dates.</p>
+
+        {{-- Package: one of its scheduled departures --}}
+        <div id="bk-departures-panel" hidden>
+          <div class="bk-stay-grid bk-stay-grid--dep" id="bk-departures" role="radiogroup" aria-labelledby="bk-length-title"></div>
+          <p class="bk-hint" id="bk-dep-status" role="status" aria-live="polite"></p>
         </div>
 
-        @if ($maxCustom > $maxPackage)
-          <div class="bk-custom" id="bk-custom">
-            <label for="bk-custom-days">Number of days</label>
-            <div class="bk-stepper">
-              <button type="button" data-step="-1" aria-label="One day fewer" disabled>&minus;</button>
-              <input type="number" id="bk-custom-days" inputmode="numeric" min="{{ $maxPackage + 1 }}" max="{{ $maxCustom }}" value="{{ $maxPackage + 1 }}" disabled aria-describedby="bk-custom-hint">
-              <button type="button" data-step="1" aria-label="One day more" disabled>+</button>
-            </div>
-            <p class="bk-hint" id="bk-custom-hint">Over {{ $maxPackage }} days is confirmed by our team ({{ $maxPackage + 1 }} to {{ $maxCustom }} days).</p>
+        {{-- Custom route: the traveller proposes a start date and a length --}}
+        <div id="bk-custom-panel" hidden>
+          <label for="bk-custom-date">Preferred start date</label>
+          <input type="date" id="bk-custom-date" min="{{ $config['earliest'] }}" max="{{ $config['latest'] }}">
+          <label for="bk-custom-days">Number of days</label>
+          <div class="bk-stepper">
+            <button type="button" data-step="-1" data-for="days" aria-label="One day fewer">&minus;</button>
+            <input type="number" id="bk-custom-days" inputmode="numeric" min="{{ $minDays }}" max="{{ $maxCustom }}" value="{{ $minDays + 2 }}" aria-describedby="bk-custom-hint">
+            <button type="button" data-step="1" data-for="days" aria-label="One day more">+</button>
           </div>
-        @endif
+          <p class="bk-hint" id="bk-custom-hint">{{ $minDays }} to {{ $maxCustom }} days. Our team will contact you with a plan and a price.</p>
+        </div>
       </section>
 
       <div class="bk-main">
 
-        {{-- 3. Calendar --}}
-        <section class="bk-card bk-calendar" aria-labelledby="bk-month-title">
-          <div class="bk-cal-head">
-            <button type="button" class="bk-nav-btn" id="bk-prev" aria-label="Previous month">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-            </button>
-            <h2 class="bk-cal-title" id="bk-month-title" aria-live="polite">&nbsp;</h2>
-            <button type="button" class="bk-nav-btn" id="bk-next" aria-label="Next month">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-            </button>
-          </div>
-
-          <div class="bk-dow" aria-hidden="true">
-            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-          </div>
-          <div class="bk-grid" id="bk-grid" role="group" aria-labelledby="bk-month-title" aria-busy="true">
-            <p class="bk-grid-fallback">Loading availability&hellip; If nothing appears, refresh the page or email <a href="mailto:{{ config('agency.desk_email') }}">{{ config('agency.desk_email') }}</a>.</p>
-          </div>
-          <p class="bk-load-error" id="bk-load-error" role="alert" hidden>
-            We couldn't load availability. <button type="button" class="bk-link" id="bk-retry">Try again</button>
-          </p>
-
-          <ul class="bk-legend" aria-label="Calendar key">
-            <li><span class="bk-dot bk-dot--ok"></span>Open</li>
-            <li><span class="bk-dot bk-dot--warn"></span>1 to 2 slots left</li>
-            <li><span class="bk-dot bk-dot--full"></span>Fully booked</li>
-            <li><span class="bk-swatch bk-swatch--in">In</span>Check-in</li>
-            <li><span class="bk-swatch bk-swatch--out">Out</span>Check-out</li>
-            <li><span class="bk-swatch bk-swatch--range"></span>Your stay</li>
-          </ul>
-        </section>
-
         <aside class="bk-side">
-          {{-- 4. Stay summary --}}
+          {{-- 3. Trip summary --}}
           <section class="bk-card bk-summary" aria-labelledby="bk-sum-title">
-            <h2 id="bk-sum-title">Your stay</h2>
-            <p class="bk-sum-length" id="sum-length">3 days, 2 nights</p>
-            <span class="bk-badge bk-badge--idle" id="sum-badge">Choose a check-in day</span>
+            <h2 id="bk-sum-title">Your trip</h2>
+            <p class="bk-sum-length" id="sum-length">Choose an itinerary</p>
+            <span class="bk-badge bk-badge--idle" id="sum-badge">Choose a date</span>
             <dl class="bk-sum-dates">
               <div class="bk-sum-dest"><dt>Destination</dt><dd id="sum-dest">&mdash;</dd></div>
               <div><dt>Check-in</dt><dd id="sum-in">&mdash;</dd></div>
               <div><dt>Check-out</dt><dd id="sum-out">&mdash;</dd></div>
+              <div class="bk-sum-trav">
+                <dt><label for="bk-trav-count">Travellers</label></dt>
+                <dd>
+                  <div class="bk-stepper">
+                    <button type="button" data-step="-1" data-for="travelers" aria-label="One traveller fewer" disabled>&minus;</button>
+                    <input type="number" id="bk-trav-count" inputmode="numeric" min="1" max="{{ $maxTravelers }}" value="1" disabled>
+                    <button type="button" data-step="1" data-for="travelers" aria-label="One traveller more" disabled>+</button>
+                  </div>
+                </dd>
+              </div>
+              <div><dt>Price per person</dt><dd id="sum-unit">&mdash;</dd></div>
+              <div class="bk-sum-total"><dt>Total</dt><dd id="sum-total">&mdash;</dd></div>
             </dl>
             <div class="bk-sum-msg" id="sum-msg" role="status" aria-live="polite"></div>
           </section>
@@ -219,8 +189,8 @@
               </div>
             </div>
             <div class="contact-alert contact-alert--err" id="bk-form-error" role="alert" hidden></div>
-            <button type="submit" class="btn btn-gold btn-lg btn-block" id="bk-submit" disabled>Confirm booking</button>
-            <p class="bk-fine">Our team will use these details to reach you about your stay.</p>
+            <button type="submit" class="btn btn-gold btn-lg btn-block" id="bk-submit" disabled>Book my seats</button>
+          <p class="bk-fine">We email you a link to confirm your address. Bookings with plenty of seats are confirmed automatically. Nearly full departures and custom routes need the Director's review. Nothing is charged yet.</p>
           </section>
         </aside>
       </div>
@@ -238,6 +208,8 @@
         <div><dt>Stay</dt><dd id="done-length"></dd></div>
         <div><dt>Check-in</dt><dd id="done-in"></dd></div>
         <div><dt>Check-out</dt><dd id="done-out"></dd></div>
+        <div><dt>Travellers</dt><dd id="done-travelers"></dd></div>
+        <div><dt>Total</dt><dd id="done-total"></dd></div>
       </dl>
       <div class="bk-done__actions">
         <a class="btn btn-gold" href="{{ route('home') }}">Back to home</a>
@@ -248,8 +220,8 @@
     {{-- Mobile summary bar (hidden on wide screens by CSS) --}}
     <div class="bk-bar" id="bk-bar">
       <div class="bk-bar__text">
-        <strong id="bar-title">3 days, 2 nights</strong>
-        <span id="bar-sub">Choose a check-in day</span>
+        <strong id="bar-title">Choose an itinerary</strong>
+        <span id="bar-sub">Then pick a date</span>
       </div>
       <button type="button" class="btn btn-gold" id="bar-btn" disabled>Continue</button>
     </div>

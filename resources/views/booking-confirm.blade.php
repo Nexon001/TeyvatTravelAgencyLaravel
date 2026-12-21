@@ -42,7 +42,7 @@
           <p>Check the details below, then press the button to confirm that this email address is yours.</p>
         @elseif ($state === 'review')
           <h1>Email confirmed</h1>
-          <p>Thank you, {{ strtok($booking->name, ' ') }}. Because you asked for a custom route, our team will review it and contact you with the details.</p>
+          <p>Thank you, {{ strtok($booking->name, ' ') }}. The Director will now check your booking and email you as soon as it is confirmed. Keep your reference handy: <strong>{{ $booking->reference }}</strong>.</p>
         @else
           <h1>Your booking is confirmed</h1>
           <p>Thank you, {{ strtok($booking->name, ' ') }}. Keep your reference handy: <strong>{{ $booking->reference }}</strong>.</p>
@@ -51,8 +51,12 @@
         <dl class="account-card__summary">
           <dt>Destination</dt><dd>{{ $nationName }} &middot; {{ $booking->itinerary_title ?? 'Custom route' }}</dd>
           <dt>Stay</dt><dd>{{ $booking->days }} {{ $booking->days === 1 ? 'day' : 'days' }}</dd>
+          <dt>Travellers</dt><dd>{{ $booking->travelers }}</dd>
           <dt>Check-in</dt><dd>{{ \Carbon\Carbon::parse($booking->check_in)->format('F j, Y') }}</dd>
           <dt>Check-out</dt><dd>{{ \Carbon\Carbon::parse($booking->check_out)->format('F j, Y') }}</dd>
+          @if ($booking->total_price !== null)
+            <dt>Total</dt><dd>&#8369;{{ number_format($booking->total_price) }} ({{ $booking->travelers }} &times; &#8369;{{ number_format($booking->unit_price) }})</dd>
+          @endif
         </dl>
 
         @if ($state === 'ready')

@@ -15,6 +15,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 <link rel="stylesheet" href="{{ asset('css/auth.css') }}">
+<link rel="stylesheet" href="{{ asset('css/site-motion.css') }}?v={{ filemtime(public_path('css/site-motion.css')) }}">
 @stack('head')
 </head>
 <body class="@yield('body-class')" data-booking-url="{{ route('booking') }}">
@@ -51,8 +52,10 @@
       </ul>
       <div class="nav-actions">
         @auth
-          @if (auth()->user()->role === 'admin')
+          @if (auth()->user()->isAdmin())
             <a class="btn btn-outline btn-pill btn-sm" href="{{ route('admin.dashboard') }}">Dashboard</a>
+          @else
+            <a class="btn btn-outline btn-pill btn-sm" href="{{ route('my-bookings') }}">My bookings</a>
           @endif
           <form method="POST" action="{{ route('logout') }}" class="nav-logout">
             @csrf
@@ -191,7 +194,7 @@
 @endguest
 
 {{-- Scripts: one file per feature in public/js. toast.js must load first (others call Teyvat.toast). --}}
-@foreach (['toast', 'nav', 'actions', 'auth', 'itineraries', 'hero', 'lightbox', 'faq', 'booking-link'] as $script)
+@foreach (['toast', 'nav', 'actions', 'auth', 'itineraries', 'hero', 'lightbox', 'faq', 'booking-link', 'site-motion'] as $script)
 <script src="{{ $jsUrl($script) }}" defer></script>
 @endforeach
 @yield('scripts')

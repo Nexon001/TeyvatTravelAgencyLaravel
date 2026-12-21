@@ -3,9 +3,11 @@
     $name = $n['name'];
     $factIcons = ['sun', 'star', 'cup', 'clock'];
     $featureIcons = ['landmark', 'compass', 'sparkles', 'heart'];
-    $photos = [];
-    foreach ($n['gallery'] as $i => $caption) {
-        $photos[] = ['src' => 'images/nations/gallery/'.$slug.'-'.($i + 1).'.jpg', 'caption' => $caption];
+    $photos = $n['gallery_photos'] ?? [];
+    if (! $photos) {
+        foreach ($n['gallery'] as $i => $caption) {
+            $photos[] = ['src' => 'images/nations/gallery/'.$slug.'-'.($i + 1).'.jpg', 'caption' => $caption];
+        }
     }
 @endphp
 
@@ -85,8 +87,8 @@
         </div>
         <div class="highlights-side">
             <figure class="media-card">
-                <img src="{{ asset('images/nations/gallery/'.$slug.'-2.jpg') }}" alt="{{ $n['gallery'][1] }}" loading="lazy">
-                <figcaption>{{ $n['gallery'][1] }}</figcaption>
+                <img src="{{ asset($photos[1]['src'] ?? $photos[0]['src']) }}" alt="{{ $photos[1]['caption'] ?? $photos[0]['caption'] }}" loading="lazy">
+                <figcaption>{{ $photos[1]['caption'] ?? $photos[0]['caption'] }}</figcaption>
             </figure>
             <aside class="notes-card">
                 <h3>Traveller's notes</h3>
@@ -120,7 +122,7 @@
         </div>
         <div class="trip-grid" id="trip-list-{{ $slug }}">
             @foreach ($n['itineraries'] as $i => $it)
-                @include('partials.trip-card', ['it' => $it, 'n' => $n, 'slug' => $slug, 'order' => $i, 'uid' => $slug.'-'.$i, 'variant' => 'nation'])
+                @include('partials.trip-card', ['it' => $it, 'n' => $n, 'slug' => $slug, 'order' => $i, 'uid' => $it['id'] ?? $slug.'-'.$i, 'variant' => 'nation'])
             @endforeach
         </div>
     </div>

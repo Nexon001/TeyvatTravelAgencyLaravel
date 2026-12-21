@@ -16,4 +16,19 @@ class Nation extends Model
     {
         return $this->hasMany(Inquiry::class);
     }
+
+    public function gallery(): HasMany
+    {
+        return $this->hasMany(NationGallery::class)->orderBy('sort_order');
+    }
+
+    public function destinations(): HasMany
+    {
+        return $this->hasMany(Destination::class);
+    }
+
+    public function itineraries(): HasMany
+    {
+        return $this->hasMany(Itinerary::class);
+    }
 }

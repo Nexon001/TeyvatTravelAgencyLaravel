@@ -49,6 +49,8 @@ class RegisteredUserController extends Controller
         $user->forceFill(['role' => User::ROLE_CUSTOMER])->save();
 
         event(new Registered($user));
+        // Laravel's listener normally does this; asking again is harmless (the user object sends only once).
+        $user->sendEmailVerificationNotification();
 
         Auth::login($user);
         $request->session()->regenerate();

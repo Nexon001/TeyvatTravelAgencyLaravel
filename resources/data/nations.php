@@ -7,6 +7,11 @@
  * 'facts': [label, value, gallery photo number (1-4)]. When the 3rd value is present, hovering that fact
  * shows gallery photo N in a popup (the 4th fact has none). Change the number to change the popup photo.
  * NOTE: prices on the 2nd and 3rd itinerary of each nation are sample values.
+ *
+ * The itineraries below are SEED DATA only: database/seeders/ItinerarySeeder.php copies them into the
+ * `itineraries` table once, and from then on the database is the source of truth (the Director edits it there).
+ * Changing an itinerary here changes nothing on the live site. The rest of this file (story, facts, notes)
+ * is still read from here.
  */
 
 return [

@@ -1,6 +1,9 @@
 <?php
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+
+uses(RefreshDatabase::class);
 
 it('sends the browser protection headers on every page', function () {
     $this->get('/')
