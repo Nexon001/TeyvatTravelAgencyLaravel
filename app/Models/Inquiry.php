@@ -21,6 +21,20 @@ class Inquiry extends Model
     /** @use HasFactory<InquiryFactory> */
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::saving(function (Inquiry $inquiry): void {
+            if ($inquiry->email && (! $inquiry->exists || $inquiry->isDirty('email'))) {
+                $inquiry->customer_id = Customer::where('email', strtolower(trim($inquiry->email)))->value('id');
+            }
+        });
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_IN_PROGRESS = 'in progress';

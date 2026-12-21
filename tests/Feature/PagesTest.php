@@ -1,6 +1,9 @@
 <?php
 
 use App\Services\NationCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
 
 it('serves every nation page from the catalog', function () {
     foreach (app(NationCatalog::class)->all() as $slug => $nation) {

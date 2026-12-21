@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
@@ -250,10 +249,10 @@ it('shows the dashboard to an administrator', function () {
         ->assertSee('id="admin-tab-itineraries"', false)
         ->assertSee('id="admin-tab-inquiries"', false)
         ->assertSee('id="admin-tab-customers"', false)
-        ->assertSee('for="booking-search"', false)
-        ->assertSee('for="itinerary-title"', false)
-        ->assertSee('id="itinerary-price"', false)
-        ->assertSee('type="number" min="0" step="100" placeholder="12500"', false)
+        ->assertSee('id="admin-tab-departures"', false)
+        ->assertSee('Reference, name or email')
+        ->assertSee('Schedule a departure')
+        ->assertSee('Add an itinerary')
         ->assertSee('for="inquiry-email"', false)
         ->assertSee('for="customer-search"', false);
 
@@ -385,7 +384,7 @@ it('limits the login to 10 requests a minute from one IP', function () {
 });
 
 it('locks the login after many failures from one IP, even across different accounts', function () {
-    $this->withoutMiddleware(ThrottleRequests::class);
+    $this->withoutMiddleware(Illuminate\Routing\Middleware\ThrottleRequests::class);
     makeUser('customer');
 
     foreach (range(1, 20) as $attempt) {

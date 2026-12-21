@@ -34,3 +34,22 @@
   background:#e7f4ea; color:#1e5b2d;
 }
 .account-hp{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+
+/* ---- My bookings ---- */
+.account-card--wide{ max-width:860px; }
+.mb-list{ display:grid; gap:18px; margin-top:18px; }
+.mb-card{ border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--bg); padding:18px 20px; }
+.mb-card__head{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.mb-ref{ font-weight:800; letter-spacing:.04em; color:var(--navy); }
+.mb-badge{ padding:3px 11px; border-radius:999px; font-size:.74rem; font-weight:700; background:#eef0f3; color:var(--ink-soft); }
+.mb-badge--pending{ background:#fdecd2; color:#9a5b00; }
+.mb-badge--confirmed{ background:#e3f4e8; color:#176c31; }
+.mb-badge--cancellation_requested{ background:#e6eefb; color:#1f4a8a; }
+.mb-badge--cancelled{ background:#fbe3e0; color:#9c241b; }
+.mb-card .account-card__summary{ margin:0; background:var(--surface); }
+.mb-note{ margin:12px 0 0; font-size:.88rem; color:var(--ink-soft); }
+.mb-cancel{ margin-top:14px; }
+.mb-cancel summary{ cursor:pointer; font-weight:600; font-size:.88rem; color:var(--gold-deep); }
+.mb-cancel form{ display:grid; gap:10px; margin-top:10px; }
+.mb-cancel textarea{ font:inherit; padding:10px 12px; border:1px solid rgba(28,33,48,.18); border-radius:var(--radius-sm); background:var(--surface); min-height:84px; resize:vertical; }
+.account-error{ margin:0 0 18px; padding:12px 14px; border-radius:var(--radius-sm); font-size:.9rem; background:#fbe3e0; color:#9c241b; }

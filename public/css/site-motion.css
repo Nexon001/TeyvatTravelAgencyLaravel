@@ -1,0 +1,25 @@
+/* Motion is progressive and follows the visitor's system preference. */
+@media (prefers-reduced-motion: no-preference) {
+  .motion-pending { opacity: 0; transform: translateY(12px); }
+  .motion-enter { animation: site-enter .42s cubic-bezier(.2,.75,.25,1) both; }
+  @keyframes site-enter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .dropdown, .peek { transition-duration: .22s; }
+  .tile img, .gallery-thumb img { transition: transform .35s ease; }
+  @media (hover: hover) and (pointer: fine) {
+    .gallery-thumb:hover img { transform: scale(1.035); }
+    .notes-card, .quote-card, .admin-stat-card, .admin-chart-card {
+      transition: box-shadow .2s ease, border-color .2s ease;
+    }
+    .notes-card:hover, .quote-card:hover,
+    .admin-workspace .admin-stat-card:hover, .admin-workspace .admin-chart-card:hover {
+      box-shadow: 0 10px 24px -16px rgba(28, 33, 48, .42);
+    }
+  }
+  .trip-scroller, .gallery { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-pending, .motion-enter { opacity: 1 !important; transform: none !important; animation: none !important; }
+}

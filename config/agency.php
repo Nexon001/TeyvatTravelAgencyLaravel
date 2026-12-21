@@ -14,6 +14,9 @@ return [
     // The desk mailbox: shown on the site, used as Reply-To on every email the admin sends.
     'desk_email' => env('DESK_EMAIL', 'desk@teyvattravel.co'),
 
+    // Optional instructions supplied by the agency for payments at the desk.
+    'desk_payment_instructions' => env('DESK_PAYMENT_INSTRUCTIONS'),
+
     // Timezone of the agency. Changing it does not move stored timestamps.
     'timezone' => env('AGENCY_TIMEZONE', 'Asia/Manila'),
 

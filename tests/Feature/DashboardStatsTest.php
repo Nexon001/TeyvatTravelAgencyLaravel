@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\Booking;
+use App\Models\Itinerary;
 use App\Models\User;
 use App\Services\DashboardStats;
-use App\Services\NationCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 
@@ -17,7 +17,9 @@ function statsUser(string $role): User
     return $user;
 }
 
-it('counts bookings and accounts, leaving cancelled bookings out', function () {
+it('counts bookings, accounts and itineraries, leaving cancelled bookings and switched-off itineraries out', function () {
+    seedItineraries();
+    Itinerary::where('slug', 'liyue-0')->update(['is_active' => false]);
     Booking::factory()->count(2)->create();
     Booking::factory()->create(['status' => Booking::STATUS_PENDING]);
     Booking::factory()->create(['status' => Booking::STATUS_CANCELLED]);
@@ -25,14 +27,15 @@ it('counts bookings and accounts, leaving cancelled bookings out', function () {
     statsUser(User::ROLE_CUSTOMER);
     statsUser(User::ROLE_ADMIN);
 
-    $catalog = app(NationCatalog::class)->all();
+    $nations = include resource_path('data/nations.php');
+    $inFile = collect($nations)->sum(fn ($nation) => count($nation['itineraries']));
 
     expect(app(DashboardStats::class)->summary())->toBe([
         'bookings' => 3,
         'confirmed' => 2,
         'travelers' => 2,
-        'itineraries' => (int) collect($catalog)->sum(fn ($nation) => count($nation['itineraries'])),
-        'nations' => count($catalog),
+        'itineraries' => $inFile - 1,
+        'nations' => 7,
     ]);
 });
 

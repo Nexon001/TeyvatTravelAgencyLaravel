@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -16,7 +17,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // The seven nations (needed by the contact form).
-        $this->call(NationSeeder::class);
+        $this->call([NationSeeder::class, ItinerarySeeder::class]);
 
         // A throw-away login for local development only. It must never exist on the live site:
         // its password is in this file, so anyone who read the code could sign in.
@@ -25,6 +26,9 @@ class DatabaseSeeder extends Seeder
                 ['email' => 'test@example.com'],
                 ['name' => 'Test User', 'password' => 'test123'],
             );
+
+            // Something to book while developing; on the live site the Director schedules departures.
+            Artisan::call('departures:generate');
         }
     }
 }

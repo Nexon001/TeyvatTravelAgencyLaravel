@@ -37,7 +37,7 @@ final class Rules
     }
 
     /** The characters a phone number may contain: digits, spaces, dashes, dots, brackets and a +. */
-    public const PHONE_CHARACTERS = '/^[0-9+()\-\s.]{7,30}$/';
+    public const PHONE_CHARACTERS = '/^[0-9+()\-\s.]+$/';
 
     /**
      * A phone number with the number of digits set in config/agency.php (11 to 12 by default); spaces, dashes,
@@ -50,8 +50,11 @@ final class Rules
     public static function phone(): array
     {
         return [
+            // bail: show only the first problem, so "12345" is told it needs more digits, not that it has bad characters.
+            'bail',
             'required',
             'string',
+            'max:30',
             'regex:'.self::PHONE_CHARACTERS,
             function (string $attribute, mixed $value, Closure $fail): void {
                 $min = (int) config('agency.phone_digits.min');

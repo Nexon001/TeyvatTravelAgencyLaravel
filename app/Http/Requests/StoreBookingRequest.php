@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Services\NationCatalog;
+use App\Support\BusinessDate;
 use App\Support\Rules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -16,50 +17,42 @@ class StoreBookingRequest extends FormRequest
         return true;
     }
 
-    /** Same address typed in a different case is the same person. */
     protected function prepareForValidation(): void
     {
-        $this->merge(['email' => Str::lower(trim((string) $this->input('email')))]);
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => Str::lower(trim($this->input('email')))]);
+        }
     }
 
     /**
+     * A package is booked on a departure (departure_id). A custom route has no departure: the traveller
+     * proposes a start date and a length (check_in, days) and the Director plans it.
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
-        $minDays = (int) config('booking.min_days');
-        $maxDays = (int) config('booking.max_custom_days');
-
         return [
+            // Honeypot: people never see this field, so any value means a bot filled it in.
+            'bk_extra' => ['prohibited'],
+
             'name' => Rules::personName(120),
             'email' => Rules::email(255),
             'phone' => Rules::phone(),
-            'check_in' => ['required', 'date_format:Y-m-d'],
-            'days' => ['required', 'integer', 'between:'.$minDays.','.$maxDays],
             'nation' => ['required', 'string', Rule::in(app(NationCatalog::class)->slugs())],
-            // An itinerary id such as "liyue-1", or "custom" when the traveller wants the desk to plan a route.
-            'itinerary' => ['required', 'string', 'regex:/^(custom|[a-z]+-\d+)$/'],
-            // Honeypot: hidden from people, so any value means a bot filled it in.
-            'bk_extra' => ['prohibited'],
+            'itinerary' => ['required', 'string', 'max:80', 'regex:/^(custom|[a-z0-9]+(?:-[a-z0-9]+)*)$/'],
+            'travelers' => ['required', 'integer', 'min:1', 'max:'.(int) config('booking.max_travelers_per_booking')],
+
+            // Package bookings only.
+            'departure_id' => ['exclude_if:itinerary,custom', 'required', 'integer', 'min:1'],
+
+            // Custom routes only.
+            'check_in' => ['exclude_unless:itinerary,custom', 'required', 'date_format:Y-m-d'],
+            'days' => [
+                'exclude_unless:itinerary,custom', 'required', 'integer',
+                'min:'.(int) config('booking.min_days'), 'max:'.(int) config('booking.max_custom_days'),
+            ],
         ];
-    }
-
-    /** The itinerary must belong to the chosen nation, and the stay must be exactly as long as the itinerary. */
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $validator) {
-            if ($validator->errors()->hasAny(['nation', 'itinerary', 'days']) || $this->input('itinerary') === 'custom') {
-                return;
-            }
-
-            $itinerary = app(NationCatalog::class)->itinerary((string) $this->input('itinerary'));
-
-            if ($itinerary === null || $itinerary['nation'] !== $this->input('nation')) {
-                $validator->errors()->add('itinerary', 'Choose one of the itineraries for this nation, or a custom route.');
-            } elseif ($itinerary['days'] !== (int) $this->input('days')) {
-                $validator->errors()->add('days', 'This itinerary runs '.$itinerary['days'].' days.');
-            }
-        });
     }
 
     /**
@@ -71,7 +64,45 @@ class StoreBookingRequest extends FormRequest
             'phone.regex' => 'Use only digits, spaces, + ( ) - and . in the phone number.',
             'name.regex' => 'Enter your name using letters only; line breaks and symbols are not allowed.',
             'email.regex' => 'Enter a complete email address, like name@example.com.',
-            'days.between' => 'Choose a stay of :min to :max days.',
+            'itinerary.regex' => 'Choose a destination from the list.',
+            'departure_id.required' => 'Choose a departure date.',
+            'travelers.min' => 'At least one traveller is needed.',
+            'travelers.max' => 'One booking can hold up to :max travellers. Make a second booking for a larger group.',
+            'days.min' => 'A custom route needs at least :min days.',
+            'days.max' => 'A custom route can be at most :max days. For longer trips, contact our desk.',
+        ];
+    }
+
+    /**
+     * The itinerary must exist, be on sale and belong to the chosen nation; a custom route needs a start date
+     * inside the booking window.
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if ($this->input('itinerary') === 'custom') {
+                    $earliest = BusinessDate::today()->addDays((int) config('booking.lead_days'));
+                    $latest = BusinessDate::today()->addMonths((int) config('booking.horizon_months'));
+                    $checkIn = (string) $this->input('check_in');
+
+                    if ($checkIn < $earliest->toDateString() || $checkIn > $latest->toDateString()) {
+                        $validator->errors()->add('check_in', 'Choose a start date from '.$earliest->format('M j, Y').' to '.$latest->format('M j, Y').'.');
+                    }
+
+                    return;
+                }
+
+                $itinerary = app(NationCatalog::class)->itinerary((string) $this->input('itinerary'));
+
+                if ($itinerary === null || $itinerary['nation'] !== $this->input('nation')) {
+                    $validator->errors()->add('itinerary', 'That itinerary is not available for the chosen destination.');
+                }
+            },
         ];
     }
 }

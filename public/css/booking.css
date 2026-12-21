@@ -357,3 +357,15 @@
 @media (prefers-reduced-motion:reduce){
   .bk-day::before,.bk-opt__body,.bk-grid,.bk-chip{ transition:none; }
 }
+
+/* ---- Departures model: departure list, travellers, price ---- */
+.bk-stay-grid--dep{ grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
+.bk-stay-grid--dep .bk-opt__body{ align-items:flex-start; text-align:left; gap:2px; }
+.bk-opt__run{ font-size:.74rem; color:var(--ink-soft); }
+.bk-opt input:disabled + .bk-opt__body{ opacity:.5; cursor:not-allowed; }
+.bk-sum-trav dd{ margin:0; }
+.bk-sum-trav .bk-stepper{ justify-content:flex-end; }
+.bk-sum-total dd{ font-weight:800; font-size:1.05rem; color:var(--navy); }
+#bk-custom-panel label{ display:block; margin:12px 0 6px; font-weight:600; font-size:.88rem; }
+#bk-custom-panel input[type="date"]{ font:inherit; padding:10px 12px; border:1px solid rgba(28,33,48,.18); border-radius:var(--radius-sm); background:var(--bg); color:var(--ink); }
+.bk-badge--warn{ background:#fdecd2; color:#9a5b00; }
