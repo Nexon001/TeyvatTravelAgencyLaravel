@@ -7,9 +7,9 @@ use App\Models\Itinerary;
 use App\Services\NationCatalog;
 use App\Support\BusinessDate;
 use App\Support\Rules;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
 
 class ItineraryRequest extends FormRequest
 {

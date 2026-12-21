@@ -3,8 +3,8 @@
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\BookingExportController;
 use App\Http\Controllers\Admin\BookingPaymentController;
-use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\CustomerProfileController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DepartureController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\ItineraryController;
@@ -96,8 +96,8 @@ Route::middleware(['auth', EnsureUserIsAdmin::class, AdminIdleTimeout::class, 'c
     ->name('admin.')
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-          Route::get('/customers/{user}/profile', [CustomerProfileController::class, 'edit'])->name('customers.profile');
-          Route::put('/customers/{user}/profile', [CustomerProfileController::class, 'update'])->name('customers.profile.update');
+        Route::get('/customers/{user}/profile', [CustomerProfileController::class, 'edit'])->name('customers.profile');
+        Route::put('/customers/{user}/profile', [CustomerProfileController::class, 'update'])->name('customers.profile.update');
 
         // Inquiry inbox: email a reply, or change an inquiry's status by hand (FR-43).
         Route::post('/inquiries/{inquiry}/reply', [InquiryController::class, 'reply'])

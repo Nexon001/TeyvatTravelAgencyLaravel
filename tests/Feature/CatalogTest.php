@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\Itinerary;
 use App\Models\Booking;
+use App\Models\Itinerary;
 use App\Services\NationCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 

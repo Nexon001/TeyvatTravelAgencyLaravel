@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
@@ -384,7 +385,7 @@ it('limits the login to 10 requests a minute from one IP', function () {
 });
 
 it('locks the login after many failures from one IP, even across different accounts', function () {
-    $this->withoutMiddleware(Illuminate\Routing\Middleware\ThrottleRequests::class);
+    $this->withoutMiddleware(ThrottleRequests::class);
     makeUser('customer');
 
     foreach (range(1, 20) as $attempt) {

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Mail\BookingDeskNoticeMail;
 use App\Models\Booking;
-use App\Services\NationCatalog;
 use App\Services\BookingNotifier;
+use App\Services\NationCatalog;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;

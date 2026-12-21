@@ -1,5 +1,6 @@
 <?php
 
+use App\Mail\BookingDecisionMail;
 use App\Mail\BookingDeskNoticeMail;
 use App\Models\Booking;
 use App\Models\User;
@@ -105,7 +106,7 @@ it('shows desk payment instructions for a confirmed unpaid booking', function ()
         ->assertSee('Visit the travel desk with your booking reference.')
         ->assertSee('Payment%20instructions%20for%20'.$booking->reference, false);
 
-    $mail = new \App\Mail\BookingDecisionMail($booking, 'confirmed');
+    $mail = new BookingDecisionMail($booking, 'confirmed');
     expect($mail->render())->toContain('Visit the travel desk with your booking reference.');
 });
 

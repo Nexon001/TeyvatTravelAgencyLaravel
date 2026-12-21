@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Itinerary;
 use App\Models\Booking;
+use App\Models\Itinerary;
 use App\Models\Nation;
 
 /**
